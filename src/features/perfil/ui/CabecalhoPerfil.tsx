@@ -1,6 +1,6 @@
 import React from 'react';
 import type { PerfilUsuario } from '../model/tipos';
-import { Botao } from '@shared/ui';
+import { Botao, URL_AVATAR_ANONIMO } from '@shared/ui';
 
 interface CabecalhoPerfilProps {
   perfil: PerfilUsuario;
@@ -19,17 +19,11 @@ export const CabecalhoPerfil: React.FC<CabecalhoPerfilProps> = ({
           {/* Avatar com moldura de brasa */}
           <div className="relative group">
             <div className="h-28 w-28 sm:h-32 sm:w-32 rounded-full overflow-hidden bg-night-800 border-2 border-night-600 group-hover:border-fire-500 transition-colors shadow-xl flex items-center justify-center">
-              {perfil.fotoPerfil ? (
-                <img
-                  src={perfil.fotoPerfil}
-                  alt={perfil.nome}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="h-full w-full bg-gradient-to-br from-night-800 to-night-700 flex items-center justify-center text-3xl font-bold text-night-300">
-                  {perfil.nome.substring(0, 2).toUpperCase()}
-                </div>
-              )}
+              <img
+                src={perfil.fotoPerfil || URL_AVATAR_ANONIMO}
+                alt={perfil.nome}
+                className="h-full w-full object-cover"
+              />
             </div>
             <div className="absolute -bottom-1.5 -right-1.5 bg-fire-600 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-full border border-night-950 shadow-md">
               Nv. {perfil.nivelGamer}

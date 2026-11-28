@@ -1,4 +1,4 @@
-import { obterToken } from '../lib/armazenamentoToken';
+import { obterToken, removerToken } from '../lib/armazenamentoToken';
 
 export const URL_BASE_API = import.meta.env.VITE_API_URL || '/api/v1';
 
@@ -71,6 +71,9 @@ export async function clienteApi<T>(
   });
 
   if (!resposta.ok) {
+    if (resposta.status === 401 && token && !endpointNormalizado.startsWith('/login')) {
+      removerToken();
+    }
     const dadosErro: PayloadErroBackend = await resposta
       .json()
       .catch(() => ({}));

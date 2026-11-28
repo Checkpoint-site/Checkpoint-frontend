@@ -24,8 +24,19 @@ export const Header: React.FC = () => {
   const exibirAreaPrincipal = autenticado && !emPaginaAutenticacao;
   const emInicio = localizacao.pathname === ROTAS.INICIO;
 
-  const obterHrefSecao = (ancora: string) =>
-    emInicio ? ancora : `${ROTAS.INICIO}${ancora}`;
+  const irParaSecaoVitrine = (
+    evento: React.MouseEvent<HTMLAnchorElement>,
+    ancora: string
+  ) => {
+    if (!emInicio) return;
+    const idAlvo = ancora.replace(/^#/, '');
+    const elemento = document.getElementById(idAlvo);
+    if (elemento && typeof elemento.scrollIntoView === 'function') {
+      evento.preventDefault();
+      elemento.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      window.history.replaceState(null, '', ancora);
+    }
+  };
 
   const lidarComIrParaPerfil = () => {
     setPesquisaExpandida(false);
@@ -113,30 +124,34 @@ export const Header: React.FC = () => {
             >
               Início
             </Link>
-            <a
-              href={obterHrefSecao('#explorar-generos')}
+            <Link
+              to={{ pathname: ROTAS.INICIO, hash: '#explorar-generos' }}
+              onClick={(e) => irParaSecaoVitrine(e, '#explorar-generos')}
               className="rounded-lg px-3 py-1.5 text-night-300 hover:text-white hover:bg-night-800/60 transition-colors whitespace-nowrap"
             >
               Explorar
-            </a>
-            <a
-              href={obterHrefSecao('#secao-top-10-fogueira')}
+            </Link>
+            <Link
+              to={{ pathname: ROTAS.INICIO, hash: '#secao-top-10-fogueira' }}
+              onClick={(e) => irParaSecaoVitrine(e, '#secao-top-10-fogueira')}
               className="rounded-lg px-3 py-1.5 text-night-300 hover:text-white hover:bg-night-800/60 transition-colors whitespace-nowrap"
             >
               Top 10
-            </a>
-            <a
-              href={obterHrefSecao('#secao-reviews-comunidade')}
+            </Link>
+            <Link
+              to={{ pathname: ROTAS.INICIO, hash: '#secao-reviews-comunidade' }}
+              onClick={(e) => irParaSecaoVitrine(e, '#secao-reviews-comunidade')}
               className="rounded-lg px-3 py-1.5 text-night-300 hover:text-white hover:bg-night-800/60 transition-colors whitespace-nowrap"
             >
               Comunidade
-            </a>
-            <a
-              href={obterHrefSecao('#secao-minha-estante')}
+            </Link>
+            <Link
+              to={{ pathname: ROTAS.INICIO, hash: '#secao-minha-estante' }}
+              onClick={(e) => irParaSecaoVitrine(e, '#secao-minha-estante')}
               className="rounded-lg px-3 py-1.5 text-night-300 hover:text-white hover:bg-night-800/60 transition-colors whitespace-nowrap"
             >
               Minha Estante
-            </a>
+            </Link>
           </nav>
         </div>
 
