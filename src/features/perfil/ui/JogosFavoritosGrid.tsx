@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { CapaVerticalJogo } from '@entities/index';
 import { rotaJogo } from '@shared/config';
 import { IconeChamaNota, IconeFechar } from '@shared/ui';
 import type { JogoResumoPerfil } from '../model/tipos';
@@ -57,27 +58,40 @@ export const JogosFavoritosGrid: React.FC<JogosFavoritosGridProps> = ({
           return (
             <div
               key={`${jogo.steamAppId}-${index}`}
-              className="group relative flex flex-col aspect-[2/3] rounded-xl overflow-hidden bg-night-800 border border-night-700/80 hover:border-fire-500 transition-all duration-300 shadow-md hover:shadow-fire-500/15"
+              className="group relative flex flex-col aspect-[2/3] rounded-xl overflow-hidden bg-night-800 ring-1 ring-white/10 transition-all duration-300 ease-out hover:scale-[1.03] hover:z-20 hover:ring-fire-500/80 hover:shadow-[0_16px_38px_-10px_rgba(255,107,43,0.48)]"
             >
               <Link
                 to={destinoJogo}
                 aria-label={`Abrir página de ${jogo.nome}`}
-                className="block h-full w-full"
+                className="block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-fire-500"
               >
-                {jogo.imagemCapaUrl ? (
-                  <img
-                    src={jogo.imagemCapaUrl}
-                    alt={jogo.nome}
-                    className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="h-full w-full flex items-center justify-center p-3 text-center bg-linear-to-br from-night-800 to-night-950 text-xs font-bold text-white">
-                    {jogo.nome}
+                <CapaVerticalJogo
+                  titulo={jogo.nome}
+                  ano={jogo.anoLancamento}
+                  steamAppId={jogo.steamAppId}
+                  capaUrl={jogo.imagemCapaUrl}
+                />
+
+                {/* Selo superior esquerdo de favorito igual ao CardJogo */}
+                <div className="pointer-events-none absolute top-2.5 left-2.5 z-20 flex items-center gap-1">
+                  <span
+                    title="Favorito"
+                    className="rounded-md bg-rose-500/90 px-1.5 py-0.5 text-[10px] font-bold text-white shadow"
+                  >
+                    ♥
+                  </span>
+                </div>
+
+                {/* Selo de nota no canto superior direito quando avaliado */}
+                {possuiNota && (
+                  <div className="pointer-events-none absolute top-2.5 right-2.5 z-20 flex items-center gap-1 rounded-md bg-fire-600/90 text-white border border-ember-300/40 backdrop-blur-md px-2 py-0.5 text-[11px] font-bold shadow group-hover:opacity-0 transition-opacity">
+                    <IconeChamaNota tamanho={12} />
+                    <span>{jogo.avaliacaoUsuario!.toFixed(1)}</span>
                   </div>
                 )}
 
-                <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-night-950 via-night-950/35 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-3 flex flex-col justify-end">
+                {/* Overlay inferior no hover igual à vitrine */}
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-linear-to-t from-night-950 via-night-950/92 to-transparent opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 p-3 pt-10 flex flex-col justify-end">
                   <p className="text-xs font-bold text-white line-clamp-2 leading-tight">
                     {jogo.nome}
                   </p>
@@ -88,7 +102,7 @@ export const JogosFavoritosGrid: React.FC<JogosFavoritosGridProps> = ({
                         <span>{jogo.avaliacaoUsuario!.toFixed(1)}</span>
                       </span>
                     ) : (
-                      <span className="text-rose-300">♥ Favorito</span>
+                      <span className="text-night-300">Ver página</span>
                     )}
                     {jogo.anoLancamento && (
                       <span className="text-night-300">{jogo.anoLancamento}</span>
@@ -107,7 +121,7 @@ export const JogosFavoritosGrid: React.FC<JogosFavoritosGridProps> = ({
                   }}
                   aria-label={`Remover ${jogo.nome} dos favoritos`}
                   title="Remover dos favoritos"
-                  className="absolute top-2 right-2 z-10 flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-night-950/85 text-night-300 opacity-0 group-hover:opacity-100 hover:border-red-500/60 hover:text-red-300 transition-all cursor-pointer"
+                  className="absolute top-2.5 right-2.5 z-30 flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-night-950/90 text-night-300 opacity-0 group-hover:opacity-100 hover:border-red-500/60 hover:text-red-300 transition-all cursor-pointer"
                 >
                   <IconeFechar tamanho={13} />
                 </button>

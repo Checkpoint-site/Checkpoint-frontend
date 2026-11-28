@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  CapaVerticalJogo,
   adaptarJogoResumoBackend,
   listarTodosJogosConhecidos,
   type JogoResumo as JogoCatalogo,
@@ -150,14 +151,14 @@ export const ModalSelecionarFavorito: React.FC<ModalSelecionarFavoritoProps> = (
                 className="flex items-center justify-between gap-3 rounded-xl border border-night-800 bg-night-900/70 p-2.5 hover:border-fire-500/40 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="h-12 w-9 shrink-0 rounded overflow-hidden bg-night-800 border border-night-700">
-                    {jogo.capaUrl ? (
-                      <img
-                        src={jogo.capaUrl}
-                        alt={jogo.titulo}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : null}
+                  <div className="h-13 w-9 shrink-0 rounded-md overflow-hidden bg-night-800 ring-1 ring-white/10">
+                    <CapaVerticalJogo
+                      titulo={jogo.titulo}
+                      ano={jogo.ano}
+                      steamAppId={jogo.steamAppId}
+                      capaUrl={jogo.capaUrl}
+                      compacta
+                    />
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-white truncate">

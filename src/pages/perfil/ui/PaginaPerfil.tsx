@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   COMENTARIOS_INICIAIS_MOCK,
+  CapaVerticalJogo,
   EVENTO_CATALOGO_ATUALIZADO,
   buscarJogoNoCatalogo,
   obterIdCanonicoJogo,
@@ -573,14 +574,14 @@ export const PaginaPerfil: React.FC = () => {
                       to={rotaJogo(jogo.id || String(jogo.steamAppId))}
                       className="flex items-center gap-3 p-2 rounded-lg bg-night-900/60 border border-night-800/80 hover:border-fire-500/40 transition-colors"
                     >
-                      <div className="w-14 h-9 shrink-0 rounded overflow-hidden bg-night-800 border border-night-700">
-                        {jogo.imagemCapaUrl ? (
-                          <img
-                            src={jogo.imagemCapaUrl}
-                            alt={jogo.nome}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : null}
+                      <div className="w-10 h-14 shrink-0 rounded-lg overflow-hidden bg-night-800 ring-1 ring-white/10">
+                        <CapaVerticalJogo
+                          titulo={jogo.nome}
+                          ano={jogo.anoLancamento}
+                          steamAppId={jogo.steamAppId}
+                          capaUrl={jogo.imagemCapaUrl}
+                          compacta
+                        />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-bold text-white truncate">
@@ -692,14 +693,14 @@ export const PaginaPerfil: React.FC = () => {
                   className="flex items-center justify-between gap-4 p-4 hover:bg-night-900/80 transition-colors"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-14 w-10 shrink-0 rounded overflow-hidden bg-night-800 border border-night-700">
-                      {item.imagemCapaUrl ? (
-                        <img
-                          src={item.imagemCapaUrl}
-                          alt={item.nome}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : null}
+                    <div className="h-14 w-10 shrink-0 rounded-lg overflow-hidden bg-night-800 ring-1 ring-white/10">
+                      <CapaVerticalJogo
+                        titulo={item.nome}
+                        ano={item.anoLancamento}
+                        steamAppId={item.steamAppId}
+                        capaUrl={item.imagemCapaUrl}
+                        compacta
+                      />
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-white truncate">

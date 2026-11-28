@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { CapaVerticalJogo } from '@entities/index';
 import { ROTAS, rotaJogo } from '@shared/config';
 import { IconeChamaNota } from '@shared/ui';
 import type { JogoResumoPerfil } from '../model/tipos';
@@ -85,23 +86,24 @@ export const AtividadeRecente: React.FC<AtividadeRecenteProps> = ({
                 to={destinoJogo}
                 className="flex flex-col group"
               >
-                <div className="relative aspect-[2/3] rounded-xl overflow-hidden bg-night-800 border border-night-700/80 group-hover:border-ember-400 transition-all shadow-md">
-                  {jogo.imagemCapaUrl ? (
-                    <img
-                      src={jogo.imagemCapaUrl}
-                      alt={jogo.nome}
-                      className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="h-full w-full flex items-center justify-center p-3 text-center bg-linear-to-br from-night-800 to-night-950 text-xs font-bold text-white">
-                      {jogo.nome}
+                <div className="relative aspect-[2/3] rounded-xl overflow-hidden bg-night-800 ring-1 ring-white/10 transition-all duration-300 ease-out group-hover:scale-[1.03] group-hover:z-20 group-hover:ring-fire-500/80 group-hover:shadow-[0_16px_38px_-10px_rgba(255,107,43,0.48)]">
+                  <CapaVerticalJogo
+                    titulo={jogo.nome}
+                    ano={jogo.anoLancamento}
+                    steamAppId={jogo.steamAppId}
+                    capaUrl={jogo.imagemCapaUrl}
+                  />
+
+                  {possuiNota && (
+                    <div className="pointer-events-none absolute top-2.5 right-2.5 z-20 flex items-center gap-1 rounded-md bg-fire-600/90 text-white border border-ember-300/40 backdrop-blur-md px-2 py-0.5 text-[11px] font-bold shadow">
+                      <IconeChamaNota tamanho={12} />
+                      <span>{jogo.avaliacaoUsuario!.toFixed(1)}</span>
                     </div>
                   )}
                 </div>
 
                 <div className="mt-2 flex flex-col">
-                  <h3 className="text-xs font-bold text-white group-hover:text-ember-400 transition-colors line-clamp-1">
+                  <h3 className="text-xs font-bold text-white group-hover:text-ember-300 transition-colors line-clamp-1">
                     {jogo.nome}
                   </h3>
                   <div className="flex items-center justify-between mt-0.5 text-[11px] gap-1">

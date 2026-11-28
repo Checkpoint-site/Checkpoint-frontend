@@ -214,6 +214,11 @@ describe('PaginaPerfil — Dados reais sem templates fictícios', () => {
 
     expect(await screen.findByText(/1 avaliação/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Portal 2/i).length).toBeGreaterThan(0);
+    expect(
+      screen
+        .getAllByAltText(/Capa de Portal 2/i)[0]
+        .getAttribute('src')
+    ).toContain('library_600x900_2x.jpg');
     expect(screen.getByText(/Design de fases impecável/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Celeste/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/-75% na Steam/i)).toBeInTheDocument();

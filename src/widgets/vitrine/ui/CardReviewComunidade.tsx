@@ -52,6 +52,7 @@ export const CardReviewComunidade: React.FC<CardReviewComunidadeProps> = ({
           <CapaJogoEstilizada
             compacta
             jogo={{
+              steamAppId: review.steamAppId,
               titulo: review.jogoTitulo,
               ano: review.jogoAno,
               desenvolvedora: '',
