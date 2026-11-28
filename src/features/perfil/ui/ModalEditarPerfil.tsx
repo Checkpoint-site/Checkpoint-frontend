@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Botao, CampoTexto } from '@shared/ui';
+import React, { useEffect, useState } from 'react';
+import { Botao, CampoTexto, IconeFechar, URL_AVATAR_ANONIMO } from '@shared/ui';
 import type { PerfilUsuario } from '../model/tipos';
 
 interface ModalEditarPerfilProps {
@@ -18,37 +18,46 @@ export const ModalEditarPerfil: React.FC<ModalEditarPerfilProps> = ({
   const [nome, setNome] = useState(perfil.nome);
   const [fotoPerfil, setFotoPerfil] = useState(perfil.fotoPerfil || '');
   const [biografiaGamer, setBiografiaGamer] = useState(perfil.biografiaGamer || '');
-  const [salvando, setSalvando] = useState(false);
+
+  useEffect(() => {
+    if (!aberto) return;
+    setNome(perfil.nome);
+    setFotoPerfil(perfil.fotoPerfil || '');
+    setBiografiaGamer(perfil.biografiaGamer || '');
+  }, [aberto, perfil.nome, perfil.fotoPerfil, perfil.biografiaGamer]);
 
   if (!aberto) return null;
 
   const lidarComSalvar = (e: React.FormEvent) => {
     e.preventDefault();
-    setSalvando(true);
-    setTimeout(() => {
-      aoSalvar({
-        nome,
-        fotoPerfil: fotoPerfil.trim() ? fotoPerfil.trim() : null,
-        biografiaGamer,
-      });
-      setSalvando(false);
-      aoFechar();
-    }, 400);
+    const nomeLimpo = nome.trim();
+    if (!nomeLimpo) return;
+
+    aoSalvar({
+      nome: nomeLimpo,
+      fotoPerfil: fotoPerfil.trim() ? fotoPerfil.trim() : null,
+      biografiaGamer: biografiaGamer.trim(),
+    });
+    aoFechar();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Editar Perfil Gamer"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+    >
       <div className="w-full max-w-lg bg-night-950 border border-night-700/80 rounded-2xl p-6 shadow-2xl relative">
         <div className="flex items-center justify-between pb-4 border-b border-night-800">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <span>⚙️</span> Editar Perfil Gamer
-          </h2>
+          <h2 className="text-lg font-bold text-white">Editar Perfil Gamer</h2>
           <button
             onClick={aoFechar}
-            className="text-night-400 hover:text-white text-xl p-1 leading-none"
+            aria-label="Fechar edição de perfil"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-night-400 hover:text-white hover:bg-night-800 transition-colors cursor-pointer"
             type="button"
           >
-            ×
+            <IconeFechar tamanho={16} />
           </button>
         </div>
 
@@ -65,19 +74,18 @@ export const ModalEditarPerfil: React.FC<ModalEditarPerfilProps> = ({
             rotulo="URL da Foto de Perfil"
             value={fotoPerfil}
             onChange={(e) => setFotoPerfil(e.target.value)}
-            placeholder="https://exemplo.com/sua-foto.jpg"
-            dica="Suporta URL ou Base64. Fotos são validadas pelo serviço de moderação."
+            placeholder="https://..."
+            dica="Informe uma URL de imagem pública ou deixe em branco para usar o avatar padrão."
           />
 
-          {fotoPerfil && (
+          {fotoPerfil.trim() && (
             <div className="flex items-center gap-3 p-3 rounded-lg bg-night-900 border border-night-800">
               <img
                 src={fotoPerfil}
-                alt="Prévia"
+                alt="Prévia do avatar"
                 className="h-12 w-12 rounded-full object-cover border border-fire-500"
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src =
-                    'https://via.placeholder.com/150?text=Invalida';
+                  (e.target as HTMLImageElement).src = URL_AVATAR_ANONIMO;
                 }}
               />
               <span className="text-xs text-night-300">
@@ -94,7 +102,7 @@ export const ModalEditarPerfil: React.FC<ModalEditarPerfilProps> = ({
               value={biografiaGamer}
               onChange={(e) => setBiografiaGamer(e.target.value)}
               rows={3}
-              placeholder="Fale um pouco sobre seus jogos favoritos, platinas e estilo de jogo..."
+              placeholder="Fale sobre seus gêneros favoritos e sua jornada nos jogos..."
               className="w-full bg-night-900 border border-night-700 rounded-lg p-3 text-sm text-white placeholder-night-500 focus:outline-none focus:border-fire-500 transition-colors"
             />
           </div>
@@ -112,7 +120,6 @@ export const ModalEditarPerfil: React.FC<ModalEditarPerfilProps> = ({
               type="submit"
               variante="primario"
               tamanho="pequeno"
-              carregando={salvando}
             >
               Salvar Alterações
             </Botao>

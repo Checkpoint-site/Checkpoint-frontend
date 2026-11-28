@@ -1,0 +1,231 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { limparBibliotecaLocal } from '@entities/index';
+import { PaginaPerfil } from '@pages/index';
+import { ROTAS } from '@shared/config';
+import { removerToken, salvarToken } from '@shared/lib';
+
+const TOKEN_PERFIL =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI3IiwiZW1haWwiOiJicmlub0BjaGVja3BvaW50LmdnIiwidW5pcXVlX25hbWUiOiJCcnVubyBEaW5peiJ9.assinatura';
+
+describe('PaginaPerfil — Dados reais sem templates fictícios', () => {
+  beforeEach(() => {
+    removerToken();
+    limparBibliotecaLocal();
+    vi.restoreAllMocks();
+  });
+
+  it('exibe contadores zerados e estados vazios reais quando o usuário ainda não tem jogos ou avaliações', async () => {
+    salvarToken(TOKEN_PERFIL);
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/estantes/me')) {
+        return new Response(
+          JSON.stringify({
+            idUsuario: 7,
+            favoritos: {
+              idCatalogo: 1,
+              exibirNoTopoPerfil: true,
+              totalJogos: 0,
+              dataAtualizacao: '2026-11-28T10:00:00Z',
+              jogos: [],
+            },
+            pretendeJogar: {
+              idCatalogo: 2,
+              nivelPrioridade: 1,
+              notificarEmPromocao: true,
+              totalJogos: 0,
+              dataAtualizacao: '2026-11-28T10:00:00Z',
+              jogos: [],
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url.includes('/diario/me')) {
+        return new Response(
+          JSON.stringify({
+            idUsuario: 7,
+            resumo: {
+              jogados: 0,
+              queroJogar: 0,
+              favoritos: 0,
+              reviews: 0,
+              mediaFogueirasUsuario: 0,
+            },
+            registros: [],
+            reviewsUsuario: [],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(JSON.stringify({}), { status: 404 });
+    });
+
+    render(
+      <MemoryRouter initialEntries={[ROTAS.PERFIL]}>
+        <Routes>
+          <Route path={ROTAS.PERFIL} element={<PaginaPerfil />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: /Bruno Diniz/i })
+    ).toBeInTheDocument();
+
+    expect(screen.getByText(/0 avaliações/i)).toBeInTheDocument();
+    expect(screen.queryByText(/47 total/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Elden Ring/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Cyberpunk 2077/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Baldur's Gate 3/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Nenhuma avaliação registrada ainda/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Nenhuma análise publicada ainda/i)
+    ).toBeInTheDocument();
+  });
+
+  it('hidrata histograma, favoritos, fila e análise publicada com os dados reais de /diario/me e /estantes/me', async () => {
+    salvarToken(TOKEN_PERFIL);
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/estantes/me')) {
+        return new Response(
+          JSON.stringify({
+            idUsuario: 7,
+            favoritos: {
+              idCatalogo: 1,
+              exibirNoTopoPerfil: true,
+              totalJogos: 1,
+              dataAtualizacao: '2026-11-28T10:00:00Z',
+              jogos: [
+                {
+                  idJogo: 10,
+                  steamAppId: 620,
+                  nome: 'Portal 2',
+                  imagemCapaUrl: 'https://steam/620.jpg',
+                  anoLancamento: 2011,
+                },
+              ],
+            },
+            pretendeJogar: {
+              idCatalogo: 2,
+              nivelPrioridade: 1,
+              notificarEmPromocao: true,
+              totalJogos: 1,
+              dataAtualizacao: '2026-11-28T10:00:00Z',
+              jogos: [
+                {
+                  idJogo: 11,
+                  steamAppId: 504230,
+                  nome: 'Celeste',
+                  imagemCapaUrl: 'https://steam/504230.jpg',
+                  anoLancamento: 2018,
+                  percentualDesconto: 75,
+                },
+              ],
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+
+      if (url.includes('/diario/me')) {
+        return new Response(
+          JSON.stringify({
+            idUsuario: 7,
+            resumo: {
+              jogados: 1,
+              queroJogar: 1,
+              favoritos: 1,
+              reviews: 1,
+              mediaFogueirasUsuario: 4.5,
+            },
+            registros: [
+              {
+                idJogo: 10,
+                steamAppId: 620,
+                jogoTitulo: 'Portal 2',
+                jogoCapaUrl: 'https://steam/620.jpg',
+                jogoAno: 2011,
+                desenvolvedora: 'Valve',
+                generos: ['Aventura'],
+                notaMediaJogo: 4.9,
+                totalAvaliacoesJogo: 120,
+                status: 'zerado',
+                jogado: true,
+                queroJogar: false,
+                favorito: true,
+                nota: 4.5,
+                tags: ['Genial'],
+                idPostReview: 88,
+                comentario: 'Design de fases impecável.',
+                contemSpoiler: false,
+                atualizadoEm: '2026-11-28T15:00:00Z',
+              },
+            ],
+            reviewsUsuario: [
+              {
+                idPost: 88,
+                idUsuario: 7,
+                autorNome: 'Bruno Diniz',
+                autorHandle: '@brunodiniz',
+                autorIniciais: 'BD',
+                idJogo: 10,
+                steamAppId: 620,
+                jogoTitulo: 'Portal 2',
+                jogoAno: 2011,
+                jogoCapaUrl: 'https://steam/620.jpg',
+                desenvolvedoraJogo: 'Valve',
+                titulo: 'Portal 2',
+                nota: 4.5,
+                comentario: 'Design de fases impecável.',
+                status: 'zerado',
+                tags: ['Genial'],
+                curtidas: 5,
+                totalComentarios: 2,
+                contemSpoiler: false,
+                curtidaPeloUsuario: false,
+                doUsuarioAtual: true,
+                tempoAtras: 'há 1h',
+                dataCriacao: '2026-11-28T15:00:00Z',
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+
+      return new Response(JSON.stringify({}), { status: 404 });
+    });
+
+    render(
+      <MemoryRouter initialEntries={[ROTAS.PERFIL]}>
+        <Routes>
+          <Route path={ROTAS.PERFIL} element={<PaginaPerfil />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText(/1 avaliação/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Portal 2/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Design de fases impecável/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Celeste/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/-75% na Steam/i)).toBeInTheDocument();
+
+    const navSecoes = screen.getByRole('navigation', { name: /Seções do perfil/i });
+    fireEvent.click(
+      Array.from(navSecoes.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('Pretende Jogar')
+      )!
+    );
+    expect(
+      screen.getByRole('heading', { name: /Pretende Jogar \(1\)/i })
+    ).toBeInTheDocument();
+  });
+});

@@ -1,4 +1,5 @@
-export interface JogoResumo {
+export interface JogoResumoPerfil {
+  id?: string;
   idJogo?: number;
   steamAppId: number;
   nome: string;
@@ -6,9 +7,17 @@ export interface JogoResumo {
   generoPrincipal?: string;
   anoLancamento?: number;
   notaMetacritic?: number;
-  avaliacaoUsuario?: number; // 1 a 5 estrelas/fogueiras
+  percentualDesconto?: number;
+  avaliacaoUsuario?: number;
+  statusUsuario?: 'zerado' | 'jogando' | 'quero_jogar' | 'abandonado';
+  jogado?: boolean;
+  favorito?: boolean;
+  queroJogar?: boolean;
   dataRegistro?: string;
+  atualizadoEmIso?: string;
 }
+
+export type JogoResumo = JogoResumoPerfil;
 
 export interface EstanteFavoritos {
   idCatalogo: number;
@@ -17,7 +26,7 @@ export interface EstanteFavoritos {
   observacaoDestaque?: string | null;
   totalJogos: number;
   dataAtualizacao: string;
-  jogos: JogoResumo[];
+  jogos: JogoResumoPerfil[];
 }
 
 export interface EstantePretendeJogar {
@@ -27,7 +36,7 @@ export interface EstantePretendeJogar {
   metaAnoConclusao?: number | null;
   totalJogos: number;
   dataAtualizacao: string;
-  jogos: JogoResumo[];
+  jogos: JogoResumoPerfil[];
 }
 
 export interface EstantesUsuario {
@@ -36,20 +45,26 @@ export interface EstantesUsuario {
   pretendeJogar: EstantePretendeJogar;
 }
 
+export interface DadosCustomizadosPerfil {
+  nome?: string;
+  fotoPerfil?: string | null;
+  biografiaGamer?: string;
+}
+
 export interface PerfilUsuario {
   id: number;
   nome: string;
   email: string;
   fotoPerfil?: string | null;
   biografiaGamer?: string;
-  nivelGamer: number;
-  pontosExperiencia: number;
-  quantidadeSeguidores: number;
-  quantidadeSeguindo: number;
   totalJogos: number;
   jogosFinalizadosAno: number;
-  tipoPerfil: 'Regular' | 'Moderador' | 'Administrador';
-  favoritos: JogoResumo[];
-  atividadeRecente: JogoResumo[];
-  distribuicaoNotas: Record<number, number>; // ex: { 1: 2, 2: 4, 3: 15, 4: 28, 5: 12 }
+  totalAvaliacoes: number;
+  totalReviews: number;
+  totalPretendeJogar: number;
+  mediaFogueirasUsuario: number;
+  favoritos: JogoResumoPerfil[];
+  pretendeJogar: JogoResumoPerfil[];
+  atividadeRecente: JogoResumoPerfil[];
+  distribuicaoNotas: Record<number, number>;
 }

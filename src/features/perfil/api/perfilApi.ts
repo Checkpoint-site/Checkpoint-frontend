@@ -1,136 +1,268 @@
-import { clienteApi, ENDPOINTS_API } from '@shared/api';
+import {
+  adaptarJogoResumoBackend,
+  adaptarRegistroDiarioBackend,
+  obterIdCanonicoJogo,
+} from '@entities/index';
+import {
+  clienteApi,
+  diarioApi,
+  ENDPOINTS_API,
+  type BibliotecaUsuarioBackendDto,
+} from '@shared/api';
 import { decodificarPayloadToken } from '@shared/lib';
-import type { EstantesUsuario, PerfilUsuario, JogoResumo } from '../model/tipos';
+import type {
+  DadosCustomizadosPerfil,
+  EstantesUsuario,
+  JogoResumoPerfil,
+  PerfilUsuario,
+} from '../model/tipos';
 
-const JOGOS_MOCK_FAVORITOS: JogoResumo[] = [
-  {
-    steamAppId: 1245620,
-    nome: 'Elden Ring',
-    imagemCapaUrl: 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1245620/library_600x900.jpg',
-    generoPrincipal: 'RPG de Ação / Soulslike',
-    anoLancamento: 2022,
-    notaMetacritic: 96,
-    avaliacaoUsuario: 5,
-    dataRegistro: '2026-11-20',
-  },
-  {
-    steamAppId: 292030,
-    nome: 'The Witcher 3: Wild Hunt',
-    imagemCapaUrl: 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/292030/library_600x900.jpg',
-    generoPrincipal: 'RPG / Mundo Aberto',
-    anoLancamento: 2015,
-    notaMetacritic: 93,
-    avaliacaoUsuario: 5,
-    dataRegistro: '2026-11-15',
-  },
-  {
-    steamAppId: 1086940,
-    nome: "Baldur's Gate 3",
-    imagemCapaUrl: 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1086940/library_600x900.jpg',
-    generoPrincipal: 'RPG Tático / Fantasia',
-    anoLancamento: 2023,
-    notaMetacritic: 96,
-    avaliacaoUsuario: 5,
-    dataRegistro: '2026-11-10',
-  },
-  {
-    steamAppId: 367520,
-    nome: 'Hollow Knight',
-    imagemCapaUrl: 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/367520/library_600x900.jpg',
-    generoPrincipal: 'Metroidvania / Soulslike',
-    anoLancamento: 2017,
-    notaMetacritic: 90,
-    avaliacaoUsuario: 4.5,
-    dataRegistro: '2026-11-05',
-  },
-];
+export const EVENTO_PERFIL_ATUALIZADO = 'checkpoint:perfil-atualizado';
+const PREFIXO_STORAGE_PERFIL = '@checkpoint:perfil_custom_v1:';
 
-const JOGOS_MOCK_ATIVIDADE: JogoResumo[] = [
-  {
-    steamAppId: 1091500,
-    nome: 'Cyberpunk 2077',
-    imagemCapaUrl: 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1091500/library_600x900.jpg',
-    generoPrincipal: 'RPG / Cyberpunk',
-    anoLancamento: 2020,
-    notaMetacritic: 86,
-    avaliacaoUsuario: 4,
-    dataRegistro: 'Ontem às 21:40',
-  },
-  {
-    steamAppId: 1174180,
-    nome: 'Red Dead Redemption 2',
-    imagemCapaUrl: 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1174180/library_600x900.jpg',
-    generoPrincipal: 'Ação / Western',
-    anoLancamento: 2019,
-    notaMetacritic: 97,
-    avaliacaoUsuario: 5,
-    dataRegistro: '24 de nov, 2026',
-  },
-  {
-    steamAppId: 374320,
-    nome: 'DARK SOULS™ III',
-    imagemCapaUrl: 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/374320/library_600x900.jpg',
-    generoPrincipal: 'Ação / Soulslike',
-    anoLancamento: 2016,
-    notaMetacritic: 89,
-    avaliacaoUsuario: 4.5,
-    dataRegistro: '22 de nov, 2026',
-  },
-  {
-    steamAppId: 814380,
-    nome: 'Sekiro™: Shadows Die Twice',
-    imagemCapaUrl: 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/814380/library_600x900.jpg',
-    generoPrincipal: 'Ação / Furtividade',
-    anoLancamento: 2019,
-    notaMetacritic: 90,
-    avaliacaoUsuario: 5,
-    dataRegistro: '19 de nov, 2026',
-  },
-];
+function obterChaveStoragePerfil(): string {
+  const payload = decodificarPayloadToken();
+  const identificador =
+    payload?.sub || payload?.nameid || payload?.email || 'anonimo';
+  return `${PREFIXO_STORAGE_PERFIL}${identificador}`;
+}
+
+const memoriaPerfilFallback = new Map<string, string>();
+
+function possuiLocalStorageReal(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    Boolean(window.localStorage) &&
+    typeof window.localStorage.getItem === 'function'
+  );
+}
+
+export function lerDadosCustomizadosPerfil(): DadosCustomizadosPerfil {
+  try {
+    const chave = obterChaveStoragePerfil();
+    const bruto = possuiLocalStorageReal()
+      ? window.localStorage.getItem(chave)
+      : (memoriaPerfilFallback.get(chave) ?? null);
+    if (!bruto) return {};
+    return JSON.parse(bruto) as DadosCustomizadosPerfil;
+  } catch {
+    return {};
+  }
+}
+
+export function salvarDadosCustomizadosPerfil(
+  dados: DadosCustomizadosPerfil
+): DadosCustomizadosPerfil {
+  const atual = lerDadosCustomizadosPerfil();
+  const proximo: DadosCustomizadosPerfil = {
+    ...atual,
+    ...dados,
+  };
+
+  try {
+    const chave = obterChaveStoragePerfil();
+    const serializado = JSON.stringify(proximo);
+    if (possuiLocalStorageReal()) {
+      window.localStorage.setItem(chave, serializado);
+    } else {
+      memoriaPerfilFallback.set(chave, serializado);
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(EVENTO_PERFIL_ATUALIZADO));
+    }
+  } catch {
+    // Ignora falhas de armazenamento local
+  }
+
+  return proximo;
+}
+
+export function formatarDataCurtaAtividade(isoOuTexto?: string): string {
+  if (!isoOuTexto) return '';
+  const data = new Date(isoOuTexto);
+  if (Number.isNaN(data.getTime())) return isoOuTexto;
+
+  return data.toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: 'short',
+  });
+}
+
+function registrarJogoDaEstanteNoCatalogo(jogo: JogoResumoPerfil): void {
+  if (!jogo.steamAppId) return;
+  adaptarJogoResumoBackend({
+    idJogo: jogo.idJogo ?? 0,
+    steamAppId: jogo.steamAppId,
+    nome: jogo.nome,
+    descricao: '',
+    imagem: jogo.imagemCapaUrl || '',
+    desenvolvedora: 'Steam',
+    publicadora: 'Steam',
+    anoLancamento: jogo.anoLancamento ?? null,
+    notaMetacritic: jogo.notaMetacritic ?? null,
+    gratuito: false,
+    emBreve: false,
+    percentualDesconto: jogo.percentualDesconto ?? 0,
+    pontuacaoCuradoria: 0,
+    mediaFogueiras: 0,
+    totalAvaliacoes: 0,
+    generos: jogo.generoPrincipal ? [jogo.generoPrincipal] : [],
+  });
+}
 
 export async function obterEstantesUsuarioAsync(): Promise<EstantesUsuario> {
-  return await clienteApi<EstantesUsuario>(ENDPOINTS_API.ESTANTES.MINHAS);
+  return await clienteApi<EstantesUsuario>(ENDPOINTS_API.ESTANTES.ME);
 }
 
 export async function obterPerfilCompletoAsync(): Promise<PerfilUsuario> {
   const payload = decodificarPayloadToken();
-  const email = payload?.email || 'jogador@checkpoint.com';
-  const nomePadrao = payload?.unique_name || email.split('@')[0] || 'Lucas Pereira';
+  const customizado = lerDadosCustomizadosPerfil();
 
-  let estantesBackend: EstantesUsuario | null = null;
-  try {
-    estantesBackend = await obterEstantesUsuarioAsync();
-  } catch {
-    estantesBackend = null;
+  const email = payload?.email || '';
+  const nomeBase =
+    customizado.nome?.trim() ||
+    payload?.unique_name?.trim() ||
+    (email ? email.split('@')[0] : 'Viajante da Fogueira');
+
+  const [resEstantes, resBiblioteca] = await Promise.allSettled([
+    obterEstantesUsuarioAsync(),
+    diarioApi.obterMinhaBiblioteca(),
+  ]);
+
+  const estantesBackend: EstantesUsuario | null =
+    resEstantes.status === 'fulfilled' ? resEstantes.value : null;
+  const bibliotecaBackend: BibliotecaUsuarioBackendDto | null =
+    resBiblioteca.status === 'fulfilled' ? resBiblioteca.value : null;
+
+  const favoritosEstante = (estantesBackend?.favoritos?.jogos ?? []).map(
+    (j) => {
+      registrarJogoDaEstanteNoCatalogo(j);
+      return {
+        ...j,
+        id: obterIdCanonicoJogo(j.steamAppId),
+        favorito: true,
+      };
+    }
+  );
+
+  const pretendeJogarEstante = (
+    estantesBackend?.pretendeJogar?.jogos ?? []
+  ).map((j) => {
+    registrarJogoDaEstanteNoCatalogo(j);
+    return {
+      ...j,
+      id: obterIdCanonicoJogo(j.steamAppId),
+      queroJogar: true,
+    };
+  });
+
+  const distribuicaoNotas: Record<number, number> = {
+    1: 0,
+    2: 0,
+    3: 0,
+    4: 0,
+    5: 0,
+  };
+
+  const anoAtual = new Date().getFullYear();
+  let jogosFinalizadosAno = 0;
+  let totalAvaliacoes = 0;
+  const atividadesDiario: JogoResumoPerfil[] = [];
+
+  for (const regDto of bibliotecaBackend?.registros ?? []) {
+    const { jogo, registro } = adaptarRegistroDiarioBackend(regDto);
+
+    if (typeof registro.nota === 'number' && registro.nota > 0) {
+      totalAvaliacoes += 1;
+      const faixa = Math.min(5, Math.max(1, Math.round(registro.nota)));
+      distribuicaoNotas[faixa] = (distribuicaoNotas[faixa] || 0) + 1;
+    }
+
+    const anoRegistro = regDto.atualizadoEm
+      ? new Date(regDto.atualizadoEm).getFullYear()
+      : NaN;
+    if (
+      (registro.jogado || registro.status === 'zerado') &&
+      anoRegistro === anoAtual
+    ) {
+      jogosFinalizadosAno += 1;
+    }
+
+    atividadesDiario.push({
+      id: jogo.id,
+      idJogo: regDto.idJogo,
+      steamAppId: regDto.steamAppId,
+      nome: regDto.jogoTitulo,
+      imagemCapaUrl: regDto.jogoCapaUrl,
+      generoPrincipal: regDto.generos?.[0],
+      anoLancamento: regDto.jogoAno,
+      avaliacaoUsuario:
+        typeof registro.nota === 'number' && registro.nota > 0
+          ? registro.nota
+          : undefined,
+      statusUsuario: registro.status,
+      jogado: registro.jogado,
+      favorito: registro.favorito,
+      queroJogar: registro.queroJogar,
+      dataRegistro: formatarDataCurtaAtividade(regDto.atualizadoEm),
+      atualizadoEmIso: regDto.atualizadoEm,
+    });
   }
 
-  const favoritos = (estantesBackend?.favoritos.jogos && estantesBackend.favoritos.jogos.length > 0)
-    ? estantesBackend.favoritos.jogos
-    : JOGOS_MOCK_FAVORITOS;
+  atividadesDiario.sort((a, b) =>
+    (b.atualizadoEmIso || '').localeCompare(a.atualizadoEmIso || '')
+  );
 
-  const pretendeJogar = estantesBackend?.pretendeJogar.jogos || [];
+  const mapaFavoritos = new Map<number, JogoResumoPerfil>();
+  for (const fav of favoritosEstante) {
+    mapaFavoritos.set(fav.steamAppId, fav);
+  }
+  for (const item of atividadesDiario) {
+    if (item.favorito && !mapaFavoritos.has(item.steamAppId)) {
+      mapaFavoritos.set(item.steamAppId, item);
+    } else if (item.favorito && mapaFavoritos.has(item.steamAppId)) {
+      const existente = mapaFavoritos.get(item.steamAppId)!;
+      mapaFavoritos.set(item.steamAppId, {
+        ...existente,
+        avaliacaoUsuario: item.avaliacaoUsuario ?? existente.avaliacaoUsuario,
+      });
+    }
+  }
+
+  const mapaPretendeJogar = new Map<number, JogoResumoPerfil>();
+  for (const item of pretendeJogarEstante) {
+    mapaPretendeJogar.set(item.steamAppId, item);
+  }
+  for (const item of atividadesDiario) {
+    if (item.queroJogar && !mapaPretendeJogar.has(item.steamAppId)) {
+      mapaPretendeJogar.set(item.steamAppId, item);
+    }
+  }
+
+  const totalJogos =
+    bibliotecaBackend?.resumo?.jogados ??
+    atividadesDiario.filter((j) => j.jogado || j.statusUsuario === 'zerado')
+      .length;
 
   return {
-    id: payload?.id ? Number(payload.id) : 1,
-    nome: nomePadrao,
-    email: email,
-    fotoPerfil: null,
-    biografiaGamer: 'Entusiasta de RPGs, mundos imersivos e narrativas épicas. Sempre em busca do próximo 100% no Checkpoint.',
-    nivelGamer: 14,
-    pontosExperiencia: 2850,
-    quantidadeSeguidores: 42,
-    quantidadeSeguindo: 19,
-    totalJogos: favoritos.length + pretendeJogar.length + 18,
-    jogosFinalizadosAno: 11,
-    tipoPerfil: 'Regular',
-    favoritos: favoritos,
-    atividadeRecente: JOGOS_MOCK_ATIVIDADE,
-    distribuicaoNotas: {
-      1: 1,
-      2: 3,
-      3: 8,
-      4: 21,
-      5: 14,
-    },
+    id:
+      bibliotecaBackend?.idUsuario ||
+      estantesBackend?.idUsuario ||
+      Number(payload?.sub || payload?.nameid || 0),
+    nome: nomeBase,
+    email,
+    fotoPerfil: customizado.fotoPerfil ?? null,
+    biografiaGamer: customizado.biografiaGamer ?? '',
+    totalJogos,
+    jogosFinalizadosAno,
+    totalAvaliacoes,
+    totalReviews: bibliotecaBackend?.reviewsUsuario?.length ?? 0,
+    totalPretendeJogar: mapaPretendeJogar.size,
+    mediaFogueirasUsuario:
+      bibliotecaBackend?.resumo?.mediaFogueirasUsuario ?? 0,
+    favoritos: Array.from(mapaFavoritos.values()),
+    pretendeJogar: Array.from(mapaPretendeJogar.values()),
+    atividadeRecente: atividadesDiario,
+    distribuicaoNotas,
   };
 }

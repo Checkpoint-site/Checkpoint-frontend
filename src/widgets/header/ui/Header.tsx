@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BarraPesquisaExpansivel } from '@features/index';
+import {
+  EVENTO_PERFIL_ATUALIZADO,
+  lerDadosCustomizadosPerfil,
+  type DadosCustomizadosPerfil,
+} from '@features/perfil';
 import { ROTAS } from '@shared/config';
 import {
   cn,
@@ -17,7 +22,24 @@ export const Header: React.FC = () => {
   const localizacao = useLocation();
   const autenticado = useAutenticado();
   const [pesquisaExpandida, setPesquisaExpandida] = useState(false);
+  const [perfilCustomizado, setPerfilCustomizado] =
+    useState<DadosCustomizadosPerfil>(() =>
+      autenticado ? lerDadosCustomizadosPerfil() : {}
+    );
   const payload = autenticado ? decodificarPayloadToken() : null;
+
+  useEffect(() => {
+    if (!autenticado) {
+      setPerfilCustomizado({});
+      return;
+    }
+    const sincronizarPerfil = () =>
+      setPerfilCustomizado(lerDadosCustomizadosPerfil());
+    sincronizarPerfil();
+    window.addEventListener(EVENTO_PERFIL_ATUALIZADO, sincronizarPerfil);
+    return () =>
+      window.removeEventListener(EVENTO_PERFIL_ATUALIZADO, sincronizarPerfil);
+  }, [autenticado]);
 
   const emPaginaAutenticacao =
     localizacao.pathname === ROTAS.LOGIN || localizacao.pathname === ROTAS.CADASTRO;
@@ -171,7 +193,8 @@ export const Header: React.FC = () => {
             {/* Menu Hambúrguer (3 traços) no lugar do antigo botão Sair */}
             <MenuHamburguer
               emailUsuario={payload?.email}
-              nomeUsuario={payload?.unique_name}
+              nomeUsuario={perfilCustomizado.nome || payload?.unique_name}
+              urlFotoPerfil={perfilCustomizado.fotoPerfil || undefined}
               aoAcessarPerfil={lidarComIrParaPerfil}
               aoSair={lidarComSaida}
             />
