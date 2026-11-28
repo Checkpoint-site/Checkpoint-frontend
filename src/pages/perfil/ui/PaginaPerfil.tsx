@@ -18,11 +18,13 @@ import {
   CabecalhoPerfil,
   HistogramaNotas,
   JogosFavoritosGrid,
+  ModalConexoesPerfil,
   ModalEditarPerfil,
   ModalSelecionarFavorito,
   formatarDataCurtaAtividade,
   obterPerfilCompletoAsync,
   salvarDadosCustomizadosPerfil,
+  type AbaConexoesPerfil,
   type JogoResumoPerfil,
   type PerfilUsuario,
 } from '@features/perfil';
@@ -75,6 +77,8 @@ export const PaginaPerfil: React.FC = () => {
   const [abaAtiva, setAbaAtiva] = useState<AbaPerfil>('perfil');
   const [modalEdicaoAberto, setModalEdicaoAberto] = useState(false);
   const [modalFavoritoAberto, setModalFavoritoAberto] = useState(false);
+  const [abaConexoesAberta, setAbaConexoesAberta] =
+    useState<AbaConexoesPerfil | null>(null);
   const [versaoCatalogo, setVersaoCatalogo] = useState(0);
 
   const {
@@ -445,6 +449,7 @@ export const PaginaPerfil: React.FC = () => {
       <CabecalhoPerfil
         perfil={perfilExibido}
         aoAbrirEdicao={() => setModalEdicaoAberto(true)}
+        aoAbrirConexoes={(aba) => setAbaConexoesAberta(aba)}
         aoSelecionarSecao={(secao) => setAbaAtiva(secao)}
       />
 
@@ -818,6 +823,15 @@ export const PaginaPerfil: React.FC = () => {
         idsFavoritosAtuais={idsFavoritosAtuais}
         aoFechar={() => setModalFavoritoAberto(false)}
         aoSelecionarJogo={lidarComAdicionarFavorito}
+      />
+
+      {/* Modal de Seguidores e Seguindo */}
+      <ModalConexoesPerfil
+        aberto={abaConexoesAberta !== null}
+        abaInicial={abaConexoesAberta ?? 'seguidores'}
+        seguidores={perfilExibido.seguidores}
+        seguindo={perfilExibido.seguindo}
+        aoFechar={() => setAbaConexoesAberta(null)}
       />
     </div>
   );

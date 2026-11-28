@@ -6,3 +6,4 @@ export * from './ui/AtividadeRecente';
 export * from './ui/HistogramaNotas';
 export * from './ui/ModalEditarPerfil';
 export * from './ui/ModalSelecionarFavorito';
+export * from './ui/ModalConexoesPerfil';

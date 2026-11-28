@@ -47,4 +47,8 @@ export const ENDPOINTS_API = {
       steamAppId: number
     ) => `/estantes/${tipoEstante}/jogos/${steamAppId}`,
   },
+  USUARIOS: {
+    MEUS_SEGUIDORES: '/usuarios/me/seguidores',
+    MEU_SEGUINDO: '/usuarios/me/seguindo',
+  },
 } as const;

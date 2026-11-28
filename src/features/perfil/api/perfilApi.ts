@@ -15,6 +15,7 @@ import type {
   EstantesUsuario,
   JogoResumoPerfil,
   PerfilUsuario,
+  UsuarioResumoConexao,
 } from '../model/tipos';
 
 export const EVENTO_PERFIL_ATUALIZADO = 'checkpoint:perfil-atualizado';
@@ -114,6 +115,28 @@ export async function obterEstantesUsuarioAsync(): Promise<EstantesUsuario> {
   return await clienteApi<EstantesUsuario>(ENDPOINTS_API.ESTANTES.ME);
 }
 
+function normalizarListaConexoes(bruto: unknown): UsuarioResumoConexao[] {
+  const lista = Array.isArray(bruto)
+    ? bruto
+    : Array.isArray((bruto as { itens?: unknown[] })?.itens)
+      ? (bruto as { itens: unknown[] }).itens
+      : [];
+
+  const resultado: UsuarioResumoConexao[] = [];
+  for (let idx = 0; idx < lista.length; idx += 1) {
+    const obj = lista[idx] as Record<string, unknown>;
+    const nome = String(obj?.nome ?? obj?.nomeUsuario ?? '').trim();
+    if (!nome) continue;
+    resultado.push({
+      id: Number(obj?.id ?? obj?.idUsuario ?? idx + 1),
+      nome,
+      handle: obj?.handle ? String(obj.handle) : undefined,
+      fotoPerfil: obj?.fotoPerfil ? String(obj.fotoPerfil) : null,
+    });
+  }
+  return resultado;
+}
+
 export async function obterPerfilCompletoAsync(): Promise<PerfilUsuario> {
   const payload = decodificarPayloadToken();
   const customizado = lerDadosCustomizadosPerfil();
@@ -124,15 +147,26 @@ export async function obterPerfilCompletoAsync(): Promise<PerfilUsuario> {
     payload?.unique_name?.trim() ||
     (email ? email.split('@')[0] : 'Viajante da Fogueira');
 
-  const [resEstantes, resBiblioteca] = await Promise.allSettled([
-    obterEstantesUsuarioAsync(),
-    diarioApi.obterMinhaBiblioteca(),
-  ]);
+  const [resEstantes, resBiblioteca, resSeguidores, resSeguindo] =
+    await Promise.allSettled([
+      obterEstantesUsuarioAsync(),
+      diarioApi.obterMinhaBiblioteca(),
+      clienteApi<unknown>(ENDPOINTS_API.USUARIOS.MEUS_SEGUIDORES),
+      clienteApi<unknown>(ENDPOINTS_API.USUARIOS.MEU_SEGUINDO),
+    ]);
 
   const estantesBackend: EstantesUsuario | null =
     resEstantes.status === 'fulfilled' ? resEstantes.value : null;
   const bibliotecaBackend: BibliotecaUsuarioBackendDto | null =
     resBiblioteca.status === 'fulfilled' ? resBiblioteca.value : null;
+  const seguidores =
+    resSeguidores.status === 'fulfilled'
+      ? normalizarListaConexoes(resSeguidores.value)
+      : [];
+  const seguindo =
+    resSeguindo.status === 'fulfilled'
+      ? normalizarListaConexoes(resSeguindo.value)
+      : [];
 
   const favoritosEstante = (estantesBackend?.favoritos?.jogos ?? []).map(
     (j) => {
@@ -253,6 +287,10 @@ export async function obterPerfilCompletoAsync(): Promise<PerfilUsuario> {
     email,
     fotoPerfil: customizado.fotoPerfil ?? null,
     biografiaGamer: customizado.biografiaGamer ?? '',
+    quantidadeSeguidores: seguidores.length,
+    quantidadeSeguindo: seguindo.length,
+    seguidores,
+    seguindo,
     totalJogos,
     jogosFinalizadosAno,
     totalAvaliacoes,

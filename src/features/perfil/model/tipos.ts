@@ -51,12 +51,23 @@ export interface DadosCustomizadosPerfil {
   biografiaGamer?: string;
 }
 
+export interface UsuarioResumoConexao {
+  id: number;
+  nome: string;
+  handle?: string;
+  fotoPerfil?: string | null;
+}
+
 export interface PerfilUsuario {
   id: number;
   nome: string;
   email: string;
   fotoPerfil?: string | null;
   biografiaGamer?: string;
+  quantidadeSeguidores: number;
+  quantidadeSeguindo: number;
+  seguidores: UsuarioResumoConexao[];
+  seguindo: UsuarioResumoConexao[];
   totalJogos: number;
   jogosFinalizadosAno: number;
   totalAvaliacoes: number;

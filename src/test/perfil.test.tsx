@@ -90,6 +90,13 @@ describe('PaginaPerfil — Dados reais sem templates fictícios', () => {
     expect(
       screen.getByText(/Nenhuma análise publicada ainda/i)
     ).toBeInTheDocument();
+
+    const botaoSeguidores = screen.getByRole('button', { name: /0 seguidores/i });
+    fireEvent.click(botaoSeguidores);
+    expect(
+      screen.getByRole('dialog', { name: /Conexões do perfil/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Nenhum seguidor ainda/i)).toBeInTheDocument();
   });
 
   it('hidrata histograma, favoritos, fila e análise publicada com os dados reais de /diario/me e /estantes/me', async () => {

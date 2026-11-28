@@ -1,10 +1,18 @@
 import React from 'react';
 import type { PerfilUsuario } from '../model/tipos';
-import { Botao, IconeChamaNota, URL_AVATAR_ANONIMO } from '@shared/ui';
+import type { AbaConexoesPerfil } from './ModalConexoesPerfil';
+import {
+  Botao,
+  IconeChamaNota,
+  IconePerfil,
+  IconeSeguidores,
+  URL_AVATAR_ANONIMO,
+} from '@shared/ui';
 
 interface CabecalhoPerfilProps {
   perfil: PerfilUsuario;
   aoAbrirEdicao: () => void;
+  aoAbrirConexoes?: (aba: AbaConexoesPerfil) => void;
   aoSelecionarSecao?: (
     secao: 'jogos' | 'diario' | 'avaliacoes' | 'pretendeJogar'
   ) => void;
@@ -13,6 +21,7 @@ interface CabecalhoPerfilProps {
 export const CabecalhoPerfil: React.FC<CabecalhoPerfilProps> = ({
   perfil,
   aoAbrirEdicao,
+  aoAbrirConexoes,
   aoSelecionarSecao,
 }) => {
   const handle = `@${perfil.nome
@@ -100,13 +109,41 @@ export const CabecalhoPerfil: React.FC<CabecalhoPerfilProps> = ({
               </Botao>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 mt-2 text-xs">
-              <span className="font-medium text-night-300">{handle}</span>
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-2.5 text-xs">
+              <span className="font-medium text-night-300 mr-1">{handle}</span>
+
+              <button
+                type="button"
+                onClick={() => aoAbrirConexoes?.('seguidores')}
+                aria-label={`${perfil.quantidadeSeguidores} ${perfil.quantidadeSeguidores === 1 ? 'seguidor' : 'seguidores'}`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-night-700/90 bg-night-950/75 px-3 py-1 text-night-200 hover:border-fire-500/50 hover:text-white transition-all cursor-pointer"
+              >
+                <IconeSeguidores tamanho={14} className="text-ember-400" />
+                <span className="font-extrabold text-white tabular-nums">
+                  {perfil.quantidadeSeguidores}
+                </span>
+                <span className="text-night-300">
+                  {perfil.quantidadeSeguidores === 1 ? 'seguidor' : 'seguidores'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => aoAbrirConexoes?.('seguindo')}
+                aria-label={`${perfil.quantidadeSeguindo} seguindo`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-night-700/90 bg-night-950/75 px-3 py-1 text-night-200 hover:border-fire-500/50 hover:text-white transition-all cursor-pointer"
+              >
+                <IconePerfil tamanho={14} className="text-ember-400" />
+                <span className="font-extrabold text-white tabular-nums">
+                  {perfil.quantidadeSeguindo}
+                </span>
+                <span className="text-night-300">seguindo</span>
+              </button>
 
               {perfil.totalAvaliacoes > 0 && perfil.mediaFogueirasUsuario > 0 && (
                 <span
                   title="Média das notas que você deu nas suas avaliações"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-fire-500/35 bg-night-950/80 px-2.5 py-0.5 font-semibold text-ember-300"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-fire-500/35 bg-night-950/80 px-2.5 py-1 font-semibold text-ember-300"
                 >
                   <IconeChamaNota tamanho={12} />
                   <span>Sua média dada: {perfil.mediaFogueirasUsuario.toFixed(1)}</span>
