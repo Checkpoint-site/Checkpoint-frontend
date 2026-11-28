@@ -76,6 +76,9 @@ describe('PaginaPerfil — Dados reais sem templates fictícios', () => {
       await screen.findByRole('heading', { name: /Bruno Diniz/i })
     ).toBeInTheDocument();
 
+    expect(
+      screen.queryByText(/brino@checkpoint\.gg/i)
+    ).not.toBeInTheDocument();
     expect(screen.getByText(/0 avaliações/i)).toBeInTheDocument();
     expect(screen.queryByText(/47 total/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Elden Ring/i)).not.toBeInTheDocument();

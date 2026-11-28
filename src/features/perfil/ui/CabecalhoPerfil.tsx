@@ -20,14 +20,63 @@ export const CabecalhoPerfil: React.FC<CabecalhoPerfilProps> = ({
     .replace(/[^a-z0-9_]/g, '')
     .slice(0, 20) || 'viajante'}`;
 
+  const anoAtual = new Date().getFullYear();
+  const capaDestaqueFundo = perfil.favoritos[0]?.imagemCapaUrl;
+
+  const itensEstatisticas: {
+    secao: 'jogos' | 'diario' | 'avaliacoes' | 'pretendeJogar';
+    valor: number;
+    rotulo: string;
+    destaque?: boolean;
+  }[] = [
+    {
+      secao: 'jogos',
+      valor: perfil.totalJogos,
+      rotulo: perfil.totalJogos === 1 ? 'Jogado' : 'Jogados',
+    },
+    {
+      secao: 'diario',
+      valor: perfil.jogosFinalizadosAno,
+      rotulo: `Em ${anoAtual}`,
+    },
+    {
+      secao: 'avaliacoes',
+      valor: perfil.totalAvaliacoes,
+      rotulo: perfil.totalAvaliacoes === 1 ? 'Avaliação' : 'Avaliações',
+      destaque: true,
+    },
+    {
+      secao: 'pretendeJogar',
+      valor: perfil.totalPretendeJogar,
+      rotulo: 'Na Fila',
+    },
+  ];
+
   return (
-    <div className="w-full pb-8 border-b border-night-700/60">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-        {/* Identificação Esquerda: Avatar + Nome + Bio */}
-        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
-          {/* Avatar com anel de fogo da develop */}
-          <div className="relative shrink-0 rounded-full bg-linear-to-tr from-fire-600 via-ember-400 to-fire-400 p-1 shadow-[0_0_26px_rgba(255,107,43,0.28)]">
-            <div className="h-28 w-28 sm:h-32 sm:w-32 rounded-full overflow-hidden border-4 border-night-950 bg-night-950 flex items-center justify-center">
+    <section className="relative w-full overflow-hidden rounded-3xl border border-night-700/80 bg-linear-to-br from-night-900/95 via-night-900/90 to-night-950/95 p-6 sm:p-8 shadow-2xl">
+      {/* Atmosfera sutil de fogueira ao fundo */}
+      {capaDestaqueFundo && (
+        <img
+          src={capaDestaqueFundo}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-12 blur-2xl scale-110 select-none"
+        />
+      )}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -left-16 h-64 w-64 rounded-full bg-fire-500/12 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 right-10 h-64 w-64 rounded-full bg-ember-500/10 blur-3xl"
+      />
+
+      <div className="relative z-10 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-6">
+        {/* Identificação Esquerda: Avatar + Nome + Handle + Bio */}
+        <div className="flex flex-col sm:flex-row items-center sm:items-center gap-5 sm:gap-6 text-center sm:text-left min-w-0">
+          <div className="relative shrink-0 rounded-full bg-linear-to-tr from-fire-600 via-ember-400 to-fire-400 p-1 shadow-[0_0_28px_rgba(255,107,43,0.3)]">
+            <div className="h-24 w-24 sm:h-28 sm:w-28 rounded-full overflow-hidden border-4 border-night-950 bg-night-950 flex items-center justify-center">
               <img
                 src={perfil.fotoPerfil || URL_AVATAR_ANONIMO}
                 alt={perfil.nome}
@@ -36,107 +85,73 @@ export const CabecalhoPerfil: React.FC<CabecalhoPerfilProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-col justify-center">
+          <div className="flex flex-col justify-center min-w-0">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3">
-              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight truncate">
                 {perfil.nome}
               </h1>
               <Botao
                 variante="contorno"
                 tamanho="pequeno"
                 onClick={aoAbrirEdicao}
-                className="text-xs uppercase tracking-wider font-semibold border-night-600 text-night-300 hover:text-white hover:border-night-400 py-1 px-2.5 h-auto"
+                className="text-[11px] uppercase tracking-wider font-semibold border-night-600 bg-night-950/60 text-night-200 hover:text-white hover:border-fire-500/50 py-1.5 px-3 h-auto"
               >
                 Editar Perfil
               </Botao>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-1.5 text-xs text-night-300">
-              <span className="text-night-400">{handle}</span>
-              {perfil.email && (
-                <>
-                  <span>•</span>
-                  <span className="text-ember-400 font-medium">{perfil.email}</span>
-                </>
-              )}
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 mt-2 text-xs">
+              <span className="font-medium text-night-300">{handle}</span>
+
               {perfil.totalAvaliacoes > 0 && perfil.mediaFogueirasUsuario > 0 && (
-                <>
-                  <span>•</span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-fire-500/35 bg-fire-500/10 px-2 py-0.5 font-semibold text-ember-300">
-                    <IconeChamaNota tamanho={12} />
-                    <span>{perfil.mediaFogueirasUsuario.toFixed(1)} de média</span>
-                  </span>
-                </>
+                <span
+                  title="Média das notas que você deu nas suas avaliações"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-fire-500/35 bg-night-950/80 px-2.5 py-0.5 font-semibold text-ember-300"
+                >
+                  <IconeChamaNota tamanho={12} />
+                  <span>Sua média dada: {perfil.mediaFogueirasUsuario.toFixed(1)}</span>
+                </span>
               )}
             </div>
 
-            {perfil.biografiaGamer ? (
+            {perfil.biografiaGamer && (
               <p className="mt-3 text-sm text-night-200 max-w-xl leading-relaxed">
                 {perfil.biografiaGamer}
-              </p>
-            ) : (
-              <p className="mt-2.5 text-xs text-night-400">
-                Clique em Editar Perfil para adicionar uma biografia à sua fogueira.
               </p>
             )}
           </div>
         </div>
 
-        {/* Estatísticas Reais do Usuário */}
-        <div className="flex items-center justify-center md:justify-end gap-5 sm:gap-7 pt-3 md:pt-0 border-t md:border-t-0 border-night-800">
-          <button
-            type="button"
-            onClick={() => aoSelecionarSecao?.('jogos')}
-            className="flex flex-col items-center group cursor-pointer"
-          >
-            <span className="text-2xl sm:text-3xl font-extrabold text-white group-hover:text-ember-300 transition-colors">
-              {perfil.totalJogos}
-            </span>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-night-400 group-hover:text-night-200 transition-colors">
-              Jogos
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => aoSelecionarSecao?.('diario')}
-            className="flex flex-col items-center group cursor-pointer"
-          >
-            <span className="text-2xl sm:text-3xl font-extrabold text-white group-hover:text-ember-300 transition-colors">
-              {perfil.jogosFinalizadosAno}
-            </span>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-night-400 group-hover:text-night-200 transition-colors">
-              Este Ano
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => aoSelecionarSecao?.('avaliacoes')}
-            className="flex flex-col items-center group cursor-pointer"
-          >
-            <span className="text-2xl sm:text-3xl font-extrabold text-white group-hover:text-ember-300 transition-colors">
-              {perfil.totalAvaliacoes}
-            </span>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-night-400 group-hover:text-night-200 transition-colors">
-              Avaliações
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => aoSelecionarSecao?.('pretendeJogar')}
-            className="flex flex-col items-center group cursor-pointer"
-          >
-            <span className="text-2xl sm:text-3xl font-extrabold text-white group-hover:text-ember-300 transition-colors">
-              {perfil.totalPretendeJogar}
-            </span>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-night-400 group-hover:text-night-200 transition-colors">
-              Quero Jogar
-            </span>
-          </button>
+        {/* Painel Estruturado de Estatísticas do Jogador */}
+        <div
+          aria-label="Resumo da jornada"
+          className="w-full xl:w-auto rounded-2xl border border-night-700/80 bg-night-950/75 p-1.5 backdrop-blur-md shadow-inner"
+        >
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            {itensEstatisticas.map((item) => (
+              <button
+                key={item.secao}
+                type="button"
+                onClick={() => aoSelecionarSecao?.(item.secao)}
+                className="group flex flex-col items-center justify-center rounded-xl border border-night-800/80 bg-night-900/65 px-4 py-3 min-w-[104px] transition-all duration-200 hover:border-fire-500/45 hover:bg-night-800/90 cursor-pointer"
+              >
+                <span
+                  className={`text-xl sm:text-2xl font-black tabular-nums tracking-tight transition-colors ${
+                    item.destaque
+                      ? 'text-ember-300 group-hover:text-ember-200'
+                      : 'text-white group-hover:text-ember-300'
+                  }`}
+                >
+                  {item.valor}
+                </span>
+                <span className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-night-400 group-hover:text-night-200 transition-colors whitespace-nowrap">
+                  {item.rotulo}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 };
