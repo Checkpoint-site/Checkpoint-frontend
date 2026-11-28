@@ -95,7 +95,7 @@ export async function obterEstantesUsuarioAsync(): Promise<EstantesUsuario> {
 export async function obterPerfilCompletoAsync(): Promise<PerfilUsuario> {
   const payload = decodificarPayloadToken();
   const email = payload?.email || 'jogador@checkpoint.com';
-  const nomePadrao = email.split('@')[0] || 'Lucas Pereira';
+  const nomePadrao = payload?.unique_name || email.split('@')[0] || 'Lucas Pereira';
 
   let estantesBackend: EstantesUsuario | null = null;
   try {

@@ -73,7 +73,7 @@ export const PaginaPerfil: React.FC = () => {
   ];
 
   return (
-    <div className="w-full max-w-6xl mx-auto py-4 sm:py-6 px-2 sm:px-4 space-y-8 animate-fade-in">
+    <div className="w-full max-w-6xl mx-auto py-6 sm:py-8 px-4 sm:px-6 space-y-8 animate-fade-in">
       {/* 1. Cabeçalho Principal do Gamer */}
       <CabecalhoPerfil
         perfil={perfil}
