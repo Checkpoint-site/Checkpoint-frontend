@@ -152,6 +152,7 @@ export const Header: React.FC = () => {
             <MenuHamburguer
               emailUsuario={payload?.email}
               nomeUsuario={payload?.unique_name}
+              aoIrParaConfiguracoes={() => navegar(ROTAS.CONFIGURACOES)}
               aoSair={lidarComSaida}
             />
           </div>

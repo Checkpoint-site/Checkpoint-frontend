@@ -39,3 +39,10 @@ export {
   type SecaoVitrineBackendDto,
   type VitrineHomeBackendDto,
 } from './fogueiraApi';
+export {
+  moderacaoApi,
+  type StatusSolicitacaoModerador,
+  type CriarSolicitacaoModeradorRequestDto,
+  type RecusarSolicitacaoModeradorRequestDto,
+  type SolicitacaoModeradorResponseDto,
+} from './moderacao';

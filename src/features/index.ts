@@ -22,3 +22,26 @@ export {
   type FiltroPesquisa,
   type ParametrosPesquisa,
 } from './pesquisa';
+
+export {
+  SecaoSolicitarModerador,
+  PainelAvaliacaoModeracao,
+  METADADOS_STATUS_MODERACAO,
+  MIN_CARACTERES_MOTIVO_SOLICITACAO,
+  MAX_CARACTERES_MOTIVO_SOLICITACAO,
+  MIN_CARACTERES_MOTIVO_RECUSA,
+  MAX_CARACTERES_MOTIVO_RECUSA,
+  obterPerfilUsuarioDoPayload,
+  obterIdUsuarioDoPayload,
+  rotuloPerfilUsuario,
+  solicitacaoEstaAberta,
+  formatarDataHoraModeracao,
+  type SecaoSolicitarModeradorProps,
+  type PainelAvaliacaoModeracaoProps,
+  type TipoPerfilUsuario,
+  type MetadadosStatusModeracao,
+  type StatusSolicitacaoModerador,
+  type SolicitacaoModeradorResponseDto,
+  type CriarSolicitacaoModeradorRequestDto,
+  type RecusarSolicitacaoModeradorRequestDto,
+} from './moderacao';

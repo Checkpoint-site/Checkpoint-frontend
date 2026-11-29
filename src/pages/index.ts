@@ -4,3 +4,4 @@ export { PaginaCadastro } from './cadastro';
 export { PaginaJogo } from './jogo';
 export { PaginaAvaliacao } from './avaliacao';
 export { PaginaReview } from './review';
+export { PaginaConfiguracoes } from './configuracoes';

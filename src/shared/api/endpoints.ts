@@ -43,4 +43,11 @@ export const ENDPOINTS_API = {
       steamAppId: number
     ) => `/estantes/${tipoEstante}/jogos/${steamAppId}`,
   },
+  MODERACAO: {
+    SOLICITACOES: '/moderacao/solicitacoes',
+    MINHA_SOLICITACAO: '/moderacao/solicitacoes/minha',
+    CANCELAR_SOLICITACAO: (id: number) => `/moderacao/solicitacoes/${id}/cancelar`,
+    APROVAR_SOLICITACAO: (id: number) => `/moderacao/solicitacoes/${id}/aprovar`,
+    RECUSAR_SOLICITACAO: (id: number) => `/moderacao/solicitacoes/${id}/recusar`,
+  },
 } as const;
