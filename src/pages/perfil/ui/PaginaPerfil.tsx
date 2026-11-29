@@ -21,10 +21,11 @@ import {
   ModalConexoesPerfil,
   ModalEditarPerfil,
   ModalSelecionarFavorito,
+  atualizarMeuPerfilCompletoAsync,
   formatarDataCurtaAtividade,
   obterPerfilCompletoAsync,
-  salvarDadosCustomizadosPerfil,
   type AbaConexoesPerfil,
+  type DadosEdicaoPerfilSubmetidos,
   type JogoResumoPerfil,
   type PerfilUsuario,
 } from '@features/perfil';
@@ -283,22 +284,42 @@ export const PaginaPerfil: React.FC = () => {
     navegar(rotaAvaliarJogo(jogo.id));
   };
 
-  const lidarComAtualizarPerfil = (novosDados: Partial<PerfilUsuario>) => {
+  const lidarComAtualizarPerfil = (novosDados: DadosEdicaoPerfilSubmetidos) => {
     if (!perfilBase) return;
-    salvarDadosCustomizadosPerfil({
-      nome: novosDados.nome ?? perfilBase.nome,
-      fotoPerfil:
-        novosDados.fotoPerfil !== undefined
-          ? novosDados.fotoPerfil
-          : perfilBase.fotoPerfil,
-      biografiaGamer:
-        novosDados.biografiaGamer !== undefined
-          ? novosDados.biografiaGamer
-          : perfilBase.biografiaGamer,
-    });
+    const nomeEfetivo = novosDados.nome ?? perfilBase.nome;
+    const fotoOtimista =
+      novosDados.fotoPerfil !== undefined
+        ? novosDados.fotoPerfil
+        : (perfilBase.fotoPerfil ?? null);
+    const bioEfetiva =
+      novosDados.biografiaGamer !== undefined
+        ? novosDados.biografiaGamer
+        : (perfilBase.biografiaGamer ?? '');
+
     setPerfilBase({
       ...perfilBase,
-      ...novosDados,
+      nome: nomeEfetivo,
+      fotoPerfil: fotoOtimista,
+      biografiaGamer: bioEfetiva,
+    });
+
+    void atualizarMeuPerfilCompletoAsync({
+      nome: nomeEfetivo,
+      fotoPerfil: fotoOtimista,
+      biografiaGamer: bioEfetiva,
+      arquivoFoto: novosDados.arquivoFoto,
+      removerFoto: novosDados.removerFoto,
+    }).then((persistido) => {
+      setPerfilBase((atual) =>
+        atual
+          ? {
+              ...atual,
+              nome: persistido.nome,
+              fotoPerfil: persistido.fotoPerfil,
+              biografiaGamer: persistido.biografiaGamer,
+            }
+          : atual
+      );
     });
   };
 

@@ -2,15 +2,46 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Botao, CampoTexto, IconeFechar, URL_AVATAR_ANONIMO } from '@shared/ui';
 import type { PerfilUsuario } from '../model/tipos';
 
+export interface DadosEdicaoPerfilSubmetidos extends Partial<PerfilUsuario> {
+  arquivoFoto?: File | null;
+  removerFoto?: boolean;
+}
+
 interface ModalEditarPerfilProps {
   aberto: boolean;
   perfil: PerfilUsuario;
   aoFechar: () => void;
-  aoSalvar: (novosDados: Partial<PerfilUsuario>) => void;
+  aoSalvar: (novosDados: DadosEdicaoPerfilSubmetidos) => void;
 }
 
 const TAMANHO_MAXIMO_BYTES = 10 * 1024 * 1024; // 10 MB
 const DIMENSAO_AVATAR_PX = 320;
+
+function converterDataUrlParaArquivo(
+  dataUrl: string,
+  arquivoOriginal: File
+): File {
+  try {
+    const partes = dataUrl.split(',');
+    if (partes.length < 2) return arquivoOriginal;
+    const cabecalho = partes[0];
+    const matchMime = /data:(image\/[a-zA-Z0-9.+-]+);base64/i.exec(cabecalho);
+    if (!matchMime) return arquivoOriginal;
+
+    const mime = matchMime[1].toLowerCase();
+    const binarioStr = atob(partes[1]);
+    const bytes = new Uint8Array(binarioStr.length);
+    for (let i = 0; i < binarioStr.length; i += 1) {
+      bytes[i] = binarioStr.charCodeAt(i);
+    }
+
+    const extensao = mime.split('/')[1]?.replace('jpeg', 'jpg') || 'webp';
+    const baseNome = arquivoOriginal.name.replace(/\.[^.]+$/, '') || 'avatar';
+    return new File([bytes], `${baseNome}.${extensao}`, { type: mime });
+  } catch {
+    return arquivoOriginal;
+  }
+}
 
 function lerArquivoComoDataUrl(arquivo: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -101,6 +132,9 @@ export const ModalEditarPerfil: React.FC<ModalEditarPerfilProps> = ({
   const [fotoPerfil, setFotoPerfil] = useState<string | null>(
     perfil.fotoPerfil ?? null
   );
+  const [arquivoFotoSelecionado, setArquivoFotoSelecionado] =
+    useState<File | null>(null);
+  const [fotoRemovida, setFotoRemovida] = useState(false);
   const [nomeArquivoSelecionado, setNomeArquivoSelecionado] = useState<string | null>(
     null
   );
@@ -115,6 +149,8 @@ export const ModalEditarPerfil: React.FC<ModalEditarPerfilProps> = ({
     if (!aberto) return;
     setNome(perfil.nome);
     setFotoPerfil(perfil.fotoPerfil ?? null);
+    setArquivoFotoSelecionado(null);
+    setFotoRemovida(false);
     setNomeArquivoSelecionado(null);
     setErroFoto(null);
     setProcessandoFoto(false);
@@ -141,7 +177,13 @@ export const ModalEditarPerfil: React.FC<ModalEditarPerfilProps> = ({
     setProcessandoFoto(true);
     try {
       const base64Otimizado = await processarImagemAvatar(arquivo);
+      const arquivoOtimizado =
+        arquivo.type === 'image/gif'
+          ? arquivo
+          : converterDataUrlParaArquivo(base64Otimizado, arquivo);
       setFotoPerfil(base64Otimizado);
+      setArquivoFotoSelecionado(arquivoOtimizado);
+      setFotoRemovida(false);
       setNomeArquivoSelecionado(arquivo.name);
     } catch {
       setErroFoto('Não foi possível processar a imagem selecionada.');
@@ -167,6 +209,8 @@ export const ModalEditarPerfil: React.FC<ModalEditarPerfilProps> = ({
 
   const removerFotoAtual = () => {
     setFotoPerfil(null);
+    setArquivoFotoSelecionado(null);
+    setFotoRemovida(true);
     setNomeArquivoSelecionado(null);
     setErroFoto(null);
     if (inputArquivoRef.current) {
@@ -183,6 +227,8 @@ export const ModalEditarPerfil: React.FC<ModalEditarPerfilProps> = ({
       nome: nomeLimpo,
       fotoPerfil,
       biografiaGamer: biografiaGamer.trim(),
+      arquivoFoto: arquivoFotoSelecionado,
+      removerFoto: fotoRemovida && !arquivoFotoSelecionado,
     });
     aoFechar();
   };

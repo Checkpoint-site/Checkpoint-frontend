@@ -1,11 +1,12 @@
-import type {
-  ComentarioBackendDto,
-  FaixaDistribuicaoFogueirasBackendDto,
-  JogoDetalhesBackendDto,
-  JogoResumoBackendDto,
-  PostBackendDto,
-  RegistroJogoUsuarioBackendDto,
-  VitrineHomeBackendDto,
+import {
+  resolverUrlMidiaApi,
+  type ComentarioBackendDto,
+  type FaixaDistribuicaoFogueirasBackendDto,
+  type JogoDetalhesBackendDto,
+  type JogoResumoBackendDto,
+  type PostBackendDto,
+  type RegistroJogoUsuarioBackendDto,
+  type VitrineHomeBackendDto,
 } from '@shared/api';
 import {
   decodificarPayloadToken,
@@ -391,7 +392,10 @@ export const adaptarPostBackend = (dto: PostBackendDto): ReviewComunidade => {
     autorNome: customAutor.nome || dto.autorNome,
     autorHandle: dto.autorHandle,
     autorIniciais: dto.autorIniciais,
-    autorFotoPerfil: customAutor.fotoPerfil || dto.autorFotoPerfil || undefined,
+    autorFotoPerfil:
+      customAutor.fotoPerfil ||
+      resolverUrlMidiaApi(dto.autorFotoPerfil) ||
+      undefined,
     jogoId,
     steamAppId: dto.steamAppId,
     jogoTitulo: dto.jogoTitulo,
@@ -436,7 +440,10 @@ export const adaptarComentarioBackend = (
     autorNome: customAutor.nome || dto.autorNome,
     autorHandle: dto.autorHandle,
     autorIniciais: dto.autorIniciais,
-    autorFotoPerfil: customAutor.fotoPerfil || dto.autorFotoPerfil || undefined,
+    autorFotoPerfil:
+      customAutor.fotoPerfil ||
+      resolverUrlMidiaApi(dto.autorFotoPerfil) ||
+      undefined,
     texto: dto.texto,
     curtidas: dto.curtidas,
     curtidaPeloUsuario: dto.curtidaPeloUsuario,

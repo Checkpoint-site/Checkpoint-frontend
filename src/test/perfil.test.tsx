@@ -387,4 +387,278 @@ describe('PaginaPerfil — Dados reais sem templates fictícios', () => {
       screen.getByRole('button', { name: /1 seguidor/i })
     ).toBeInTheDocument();
   });
+
+  it('não vaza jogos, notas ou histograma da conta anterior ao sair e entrar em outra conta', async () => {
+    const TOKEN_CLEITIN =
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI4OCIsImVtYWlsIjoiY2xlaXRpbkBjaGVja3BvaW50LmdnIiwidW5pcXVlX25hbWUiOiJjbGVpdGluIn0.assinatura';
+
+    let contaAtual: 'bruno' | 'cleitin' = 'bruno';
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/estantes/me')) {
+        return new Response(
+          JSON.stringify({
+            idUsuario: contaAtual === 'bruno' ? 7 : 88,
+            favoritos: {
+              idCatalogo: 1,
+              exibirNoTopoPerfil: true,
+              totalJogos: 0,
+              dataAtualizacao: '2026-11-28T10:00:00Z',
+              jogos: [],
+            },
+            pretendeJogar: {
+              idCatalogo: 2,
+              nivelPrioridade: 1,
+              notificarEmPromocao: true,
+              totalJogos: 0,
+              dataAtualizacao: '2026-11-28T10:00:00Z',
+              jogos: [],
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+
+      if (url.includes('/diario/me')) {
+        if (contaAtual === 'bruno') {
+          return new Response(
+            JSON.stringify({
+              idUsuario: 7,
+              resumo: {
+                jogados: 1,
+                queroJogar: 1,
+                favoritos: 0,
+                reviews: 0,
+                mediaFogueirasUsuario: 5.0,
+              },
+              registros: [
+                {
+                  idJogo: 1,
+                  steamAppId: 1245620,
+                  jogoTitulo: 'Elden Ring',
+                  jogoCapaUrl: 'https://steam/1245620.jpg',
+                  jogoAno: 2022,
+                  generos: ['RPG'],
+                  jogado: true,
+                  queroJogar: true,
+                  favorito: false,
+                  nota: 5,
+                  status: 'zerado',
+                  tags: [],
+                  contemSpoiler: false,
+                  atualizadoEm: '2026-11-28T15:00:00Z',
+                },
+              ],
+              reviewsUsuario: [],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+
+        return new Response(
+          JSON.stringify({
+            idUsuario: 88,
+            resumo: {
+              jogados: 0,
+              queroJogar: 0,
+              favoritos: 0,
+              reviews: 0,
+              mediaFogueirasUsuario: 0,
+            },
+            registros: [],
+            reviewsUsuario: [],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+
+      return new Response(JSON.stringify({}), { status: 404 });
+    });
+
+    // 1. Primeira conta loga e hidrata a biblioteca com Elden Ring (nota 5)
+    salvarToken(TOKEN_PERFIL);
+    const primeiraRender = render(
+      <MemoryRouter initialEntries={[ROTAS.PERFIL]}>
+        <Routes>
+          <Route path={ROTAS.PERFIL} element={<PaginaPerfil />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: /Bruno Diniz/i })
+    ).toBeInTheDocument();
+    expect(await screen.findByText(/1 avaliação/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Elden Ring/i).length).toBeGreaterThan(0);
+
+    primeiraRender.unmount();
+
+    // 2. Sai da primeira conta e entra na segunda conta (sem jogos/avaliações)
+    removerToken();
+    contaAtual = 'cleitin';
+    salvarToken(TOKEN_CLEITIN);
+
+    render(
+      <MemoryRouter initialEntries={[ROTAS.PERFIL]}>
+        <Routes>
+          <Route path={ROTAS.PERFIL} element={<PaginaPerfil />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: /cleitin/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/0 avaliações/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Nenhuma avaliação registrada ainda/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Elden Ring/i)).not.toBeInTheDocument();
+  });
+
+  it('envia foto binária via multipart FormData para PUT /usuarios/me/foto e atualiza URL servida pelo banco', async () => {
+    salvarToken(TOKEN_PERFIL);
+    let formDataRecebido: FormData | null = null;
+    let bodyPerfilRecebido: string | null = null;
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      const metodo = (init?.method || 'GET').toUpperCase();
+
+      if (url.includes('/usuarios/me/foto') && metodo === 'PUT') {
+        formDataRecebido = init?.body as FormData;
+        return new Response(
+          JSON.stringify({ fotoPerfil: '/api/v1/usuarios/7/foto?v=123456' }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+
+      if (url.endsWith('/usuarios/me') && metodo === 'PUT') {
+        bodyPerfilRecebido = String(init?.body ?? '');
+        return new Response(
+          JSON.stringify({
+            id: 7,
+            nome: 'Bruno Souls',
+            handle: '@bruno_souls',
+            email: 'brino@checkpoint.gg',
+            fotoPerfil: null,
+            biografiaGamer: 'Caçador de conquistas',
+            quantidadeSeguidores: 0,
+            quantidadeSeguindo: 0,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+
+      if (url.endsWith('/usuarios/me') && metodo === 'GET') {
+        return new Response(
+          JSON.stringify({
+            id: 7,
+            nome: 'Bruno Diniz',
+            handle: '@bruno_diniz',
+            email: 'brino@checkpoint.gg',
+            fotoPerfil: null,
+            biografiaGamer: '',
+            quantidadeSeguidores: 0,
+            quantidadeSeguindo: 0,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+
+      if (url.includes('/estantes/me')) {
+        return new Response(
+          JSON.stringify({
+            idUsuario: 7,
+            favoritos: {
+              idCatalogo: 1,
+              exibirNoTopoPerfil: true,
+              totalJogos: 0,
+              dataAtualizacao: '2026-11-28T10:00:00Z',
+              jogos: [],
+            },
+            pretendeJogar: {
+              idCatalogo: 2,
+              nivelPrioridade: 1,
+              notificarEmPromocao: true,
+              totalJogos: 0,
+              dataAtualizacao: '2026-11-28T10:00:00Z',
+              jogos: [],
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+
+      if (url.includes('/diario/me')) {
+        return new Response(
+          JSON.stringify({
+            idUsuario: 7,
+            resumo: {
+              jogados: 0,
+              queroJogar: 0,
+              favoritos: 0,
+              reviews: 0,
+              mediaFogueirasUsuario: 0,
+            },
+            registros: [],
+            reviewsUsuario: [],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    render(
+      <MemoryRouter initialEntries={[ROTAS.PERFIL]}>
+        <Routes>
+          <Route path={ROTAS.PERFIL} element={<PaginaPerfil />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: /Bruno Diniz/i })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Editar Perfil/i }));
+
+    fireEvent.change(screen.getByPlaceholderText(/Seu nome ou gamertag/i), {
+      target: { value: 'Bruno Souls' },
+    });
+    fireEvent.change(screen.getByLabelText(/Biografia Gamer/i), {
+      target: { value: 'Caçador de conquistas' },
+    });
+
+    const inputArquivo = screen.getByLabelText(
+      /Selecionar arquivo de foto de perfil/i
+    );
+    const arquivoFoto = new File(
+      [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])],
+      'avatar-banco.png',
+      { type: 'image/png' }
+    );
+    fireEvent.change(inputArquivo, { target: { files: [arquivoFoto] } });
+
+    await screen.findByText(/Arquivo carregado: avatar-banco\.png/i);
+    fireEvent.click(screen.getByRole('button', { name: /Salvar Alterações/i }));
+
+    await vi.waitFor(() => {
+      const avatar = screen.getByAltText('Bruno Souls');
+      expect(avatar.getAttribute('src')).toBe(
+        '/api/v1/usuarios/7/foto?v=123456'
+      );
+    });
+
+    expect(formDataRecebido).toBeInstanceOf(FormData);
+    expect(formDataRecebido!.get('foto')).toBeInstanceOf(File);
+    expect(bodyPerfilRecebido).toContain('Bruno Souls');
+    expect(bodyPerfilRecebido).toContain('Caçador de conquistas');
+  });
 });

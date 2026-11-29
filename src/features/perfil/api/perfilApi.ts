@@ -10,9 +10,11 @@ import {
   diarioApi,
   ENDPOINTS_API,
   postsApi,
+  resolverUrlMidiaApi,
   vitrineApi,
   type BibliotecaUsuarioBackendDto,
   type PostBackendDto,
+  type RegistroJogoUsuarioBackendDto,
 } from '@shared/api';
 import {
   EVENTO_PERFIL_ATUALIZADO,
@@ -25,6 +27,7 @@ import {
   obterDadosCustomizadosDeAutor,
   obterIdentificadorUsuarioLogado,
   salvarDadosCustomizadosPerfil,
+  salvarToken,
   usePerfilCustomizado,
   verificarSeguindoLocal,
   type DadosCustomizadosPerfil,
@@ -44,6 +47,26 @@ export {
   type DadosCustomizadosPerfil,
 };
 
+export interface MeuPerfilBackendDto {
+  id: number;
+  nome: string;
+  handle: string;
+  email: string;
+  fotoPerfil?: string | null;
+  biografiaGamer?: string;
+  quantidadeSeguidores: number;
+  quantidadeSeguindo: number;
+  tokenAtualizado?: string | null;
+}
+
+export interface AtualizarMeuPerfilInput {
+  nome: string;
+  biografiaGamer: string;
+  fotoPerfil: string | null;
+  arquivoFoto?: File | null;
+  removerFoto?: boolean;
+}
+
 export interface PerfilPublicoUsuario extends PerfilUsuario {
   chaveIdentificador: string;
   handle: string;
@@ -60,6 +83,18 @@ export function formatarDataCurtaAtividade(isoOuTexto?: string): string {
     day: '2-digit',
     month: 'short',
   });
+}
+
+function normalizarItemEstante(
+  bruto: JogoResumoPerfil & { imagem?: string; generos?: string[] }
+): JogoResumoPerfil {
+  const imagemCapaUrl = bruto.imagemCapaUrl || bruto.imagem || '';
+  const generoPrincipal = bruto.generoPrincipal || bruto.generos?.[0];
+  return {
+    ...bruto,
+    imagemCapaUrl,
+    generoPrincipal,
+  };
 }
 
 function registrarJogoDaEstanteNoCatalogo(jogo: JogoResumoPerfil): void {
@@ -100,11 +135,12 @@ function normalizarListaConexoes(bruto: unknown): UsuarioResumoConexao[] {
     const obj = lista[idx] as Record<string, unknown>;
     const nome = String(obj?.nome ?? obj?.nomeUsuario ?? '').trim();
     if (!nome) continue;
+    const fotoBruta = obj?.fotoPerfil ? String(obj.fotoPerfil) : null;
     resultado.push({
       id: Number(obj?.id ?? obj?.idUsuario ?? idx + 1),
       nome,
       handle: obj?.handle ? String(obj.handle) : undefined,
-      fotoPerfil: obj?.fotoPerfil ? String(obj.fotoPerfil) : null,
+      fotoPerfil: resolverUrlMidiaApi(fotoBruta),
     });
   }
   return resultado;
@@ -134,31 +170,141 @@ function mesclarConexoesComLocais(
   return Array.from(mapa.values());
 }
 
+export async function atualizarMeuPerfilCompletoAsync(
+  dados: AtualizarMeuPerfilInput
+): Promise<{
+  nome: string;
+  fotoPerfil: string | null;
+  biografiaGamer: string;
+}> {
+  const nomeLimpo = dados.nome.trim();
+  const bioLimpa = dados.biografiaGamer.trim();
+  let fotoEfetiva: string | null = dados.fotoPerfil;
+
+  // Persistência otimista local imediata para responsividade da UI
+  salvarDadosCustomizadosPerfil({
+    nome: nomeLimpo,
+    fotoPerfil: fotoEfetiva,
+    biografiaGamer: bioLimpa,
+  });
+
+  try {
+    const perfilSalvo = await clienteApi<MeuPerfilBackendDto>(
+      ENDPOINTS_API.USUARIOS.ME,
+      {
+        method: 'PUT',
+        body: JSON.stringify({
+          nome: nomeLimpo,
+          biografiaGamer: bioLimpa,
+        }),
+      }
+    );
+
+    if (perfilSalvo?.tokenAtualizado) {
+      salvarToken(perfilSalvo.tokenAtualizado);
+    }
+
+    if (perfilSalvo?.fotoPerfil && !dados.arquivoFoto && !dados.removerFoto) {
+      fotoEfetiva = resolverUrlMidiaApi(perfilSalvo.fotoPerfil);
+    }
+  } catch {
+    // Mantém dados otimistas locais caso o backend esteja indisponível
+  }
+
+  if (dados.arquivoFoto) {
+    try {
+      const formData = new FormData();
+      formData.append('foto', dados.arquivoFoto);
+      const resFoto = await clienteApi<{ fotoPerfil: string }>(
+        ENDPOINTS_API.USUARIOS.MINHA_FOTO,
+        {
+          method: 'PUT',
+          body: formData,
+        }
+      );
+      if (resFoto?.fotoPerfil) {
+        fotoEfetiva = resolverUrlMidiaApi(resFoto.fotoPerfil);
+      }
+    } catch {
+      // Preserva preview local em ambiente sem backend
+    }
+  } else if (dados.removerFoto) {
+    fotoEfetiva = null;
+    try {
+      await clienteApi<void>(ENDPOINTS_API.USUARIOS.MINHA_FOTO, {
+        method: 'DELETE',
+      });
+    } catch {
+      // Ignora caso offline
+    }
+  }
+
+  salvarDadosCustomizadosPerfil({
+    nome: nomeLimpo,
+    fotoPerfil: fotoEfetiva,
+    biografiaGamer: bioLimpa,
+  });
+
+  return {
+    nome: nomeLimpo,
+    fotoPerfil: fotoEfetiva,
+    biografiaGamer: bioLimpa,
+  };
+}
+
 export async function obterPerfilCompletoAsync(): Promise<PerfilUsuario> {
   const payload = decodificarPayloadToken();
-  const customizado = lerDadosCustomizadosPerfil();
+  const customizadoInicial = lerDadosCustomizadosPerfil();
 
-  const email = payload?.email || '';
-  const nomeBase =
-    customizado.nome?.trim() ||
-    payload?.unique_name?.trim() ||
-    (email ? email.split('@')[0] : 'Viajante da Fogueira');
-  const handleProprio = `@${normalizarHandleUsuario(nomeBase) || 'viajante'}`;
+  const [
+    resMeuPerfil,
+    resEstantes,
+    resBiblioteca,
+    resSeguidores,
+    resSeguindo,
+  ] = await Promise.allSettled([
+    clienteApi<MeuPerfilBackendDto>(ENDPOINTS_API.USUARIOS.ME),
+    obterEstantesUsuarioAsync(),
+    diarioApi.obterMinhaBiblioteca(),
+    clienteApi<unknown>(ENDPOINTS_API.USUARIOS.MEUS_SEGUIDORES),
+    clienteApi<unknown>(ENDPOINTS_API.USUARIOS.MEU_SEGUINDO),
+  ]);
 
-  const [resEstantes, resBiblioteca, resSeguidores, resSeguindo] =
-    await Promise.allSettled([
-      obterEstantesUsuarioAsync(),
-      diarioApi.obterMinhaBiblioteca(),
-      clienteApi<unknown>(ENDPOINTS_API.USUARIOS.MEUS_SEGUIDORES),
-      clienteApi<unknown>(ENDPOINTS_API.USUARIOS.MEU_SEGUINDO),
-    ]);
+  const meuPerfilBackend: MeuPerfilBackendDto | null =
+    resMeuPerfil.status === 'fulfilled' && resMeuPerfil.value?.nome
+      ? resMeuPerfil.value
+      : null;
 
   const estantesBackend: EstantesUsuario | null =
     resEstantes.status === 'fulfilled' ? resEstantes.value : null;
   const bibliotecaBackend: BibliotecaUsuarioBackendDto | null =
     resBiblioteca.status === 'fulfilled' ? resBiblioteca.value : null;
 
+  const fotoRemota = resolverUrlMidiaApi(meuPerfilBackend?.fotoPerfil);
+  if (meuPerfilBackend) {
+    salvarDadosCustomizadosPerfil({
+      nome: meuPerfilBackend.nome,
+      fotoPerfil: fotoRemota ?? customizadoInicial.fotoPerfil ?? null,
+      biografiaGamer:
+        meuPerfilBackend.biografiaGamer ??
+        customizadoInicial.biografiaGamer ??
+        '',
+    });
+  }
+
+  const customizado = lerDadosCustomizadosPerfil();
+  const email = meuPerfilBackend?.email || payload?.email || '';
+  const nomeBase =
+    meuPerfilBackend?.nome?.trim() ||
+    customizado.nome?.trim() ||
+    payload?.unique_name?.trim() ||
+    (email ? email.split('@')[0] : 'Viajante da Fogueira');
+  const handleProprio =
+    meuPerfilBackend?.handle ||
+    `@${normalizarHandleUsuario(nomeBase) || 'viajante'}`;
+
   const idReal =
+    meuPerfilBackend?.id ||
     bibliotecaBackend?.idUsuario ||
     estantesBackend?.idUsuario ||
     Number(payload?.sub || payload?.nameid || 0);
@@ -175,28 +321,37 @@ export async function obterPerfilCompletoAsync(): Promise<PerfilUsuario> {
       ? normalizarListaConexoes(resSeguindo.value)
       : [];
 
-  const seguidores = mesclarConexoesComLocais(
-    seguidoresRemotos,
-    listarSeguidoresLocaisDe(chaveId, handleProprio).map((r) => ({
-      id: r.seguidorId,
-      nome: r.seguidorNome,
-      handle: r.seguidorHandle,
-      fotoPerfil: r.seguidorFoto,
-    }))
-  );
+  const seguidores =
+    resSeguidores.status === 'fulfilled'
+      ? seguidoresRemotos
+      : mesclarConexoesComLocais(
+          seguidoresRemotos,
+          listarSeguidoresLocaisDe(chaveId, handleProprio).map((r) => ({
+            id: r.seguidorId,
+            nome: r.seguidorNome,
+            handle: r.seguidorHandle,
+            fotoPerfil: r.seguidorFoto,
+          }))
+        );
 
-  const seguindo = mesclarConexoesComLocais(
-    seguindoRemoto,
-    listarSeguindoLocaisDe(chaveId, handleProprio).map((r) => ({
-      id: r.alvoId,
-      nome: r.alvoNome,
-      handle: r.alvoHandle,
-      fotoPerfil: r.alvoFoto,
-    }))
-  );
+  const seguindo =
+    resSeguindo.status === 'fulfilled'
+      ? seguindoRemoto
+      : mesclarConexoesComLocais(
+          seguindoRemoto,
+          listarSeguindoLocaisDe(chaveId, handleProprio).map((r) => ({
+            id: r.alvoId,
+            nome: r.alvoNome,
+            handle: r.alvoHandle,
+            fotoPerfil: r.alvoFoto,
+          }))
+        );
 
   const favoritosEstante = (estantesBackend?.favoritos?.jogos ?? []).map(
-    (j) => {
+    (bruto) => {
+      const j = normalizarItemEstante(
+        bruto as JogoResumoPerfil & { imagem?: string; generos?: string[] }
+      );
       registrarJogoDaEstanteNoCatalogo(j);
       return {
         ...j,
@@ -208,7 +363,10 @@ export async function obterPerfilCompletoAsync(): Promise<PerfilUsuario> {
 
   const pretendeJogarEstante = (
     estantesBackend?.pretendeJogar?.jogos ?? []
-  ).map((j) => {
+  ).map((bruto) => {
+    const j = normalizarItemEstante(
+      bruto as JogoResumoPerfil & { imagem?: string; generos?: string[] }
+    );
     registrarJogoDaEstanteNoCatalogo(j);
     return {
       ...j,
@@ -309,10 +467,17 @@ export async function obterPerfilCompletoAsync(): Promise<PerfilUsuario> {
     id: idReal,
     nome: nomeBase,
     email,
-    fotoPerfil: customizado.fotoPerfil ?? null,
-    biografiaGamer: customizado.biografiaGamer ?? '',
-    quantidadeSeguidores: seguidores.length,
-    quantidadeSeguindo: seguindo.length,
+    fotoPerfil: fotoRemota ?? customizado.fotoPerfil ?? null,
+    biografiaGamer:
+      meuPerfilBackend?.biografiaGamer ?? customizado.biografiaGamer ?? '',
+    quantidadeSeguidores:
+      meuPerfilBackend && resSeguidores.status !== 'fulfilled'
+        ? meuPerfilBackend.quantidadeSeguidores
+        : seguidores.length,
+    quantidadeSeguindo:
+      meuPerfilBackend && resSeguindo.status !== 'fulfilled'
+        ? meuPerfilBackend.quantidadeSeguindo
+        : seguindo.length,
     seguidores,
     seguindo,
     totalJogos,
@@ -339,22 +504,134 @@ export async function obterPerfilPublicoUsuarioAsync(
   const idAlvoNumero = ehNumerico ? Number(limpo) : null;
   const handleAlvo = normalizarHandleUsuario(limpo);
 
-  const [resPerfilEndpoint, resPostsRecentes, resVitrine] =
-    await Promise.allSettled([
-      clienteApi<Record<string, unknown>>(
-        ENDPOINTS_API.USUARIOS.PERFIL_PUBLICO(limpo)
-      ),
-      postsApi.listarRecentes(100),
-      vitrineApi.obterHome(),
-    ]);
+  const resPerfilEndpoint = await Promise.allSettled([
+    clienteApi<Record<string, unknown>>(
+      ENDPOINTS_API.USUARIOS.PERFIL_PUBLICO(limpo)
+    ),
+  ]);
 
   const dtoPerfil =
-    resPerfilEndpoint.status === 'fulfilled' && resPerfilEndpoint.value
-      ? resPerfilEndpoint.value
+    resPerfilEndpoint[0].status === 'fulfilled' && resPerfilEndpoint[0].value
+      ? resPerfilEndpoint[0].value
       : null;
 
+  // Se o endpoint oficial /usuarios/{identificador} respondeu com o perfil completo, usa ele diretamente
+  if (dtoPerfil && (dtoPerfil.nome || dtoPerfil.nomeUsuario)) {
+    const idResolvido = Number(dtoPerfil.id ?? dtoPerfil.idUsuario ?? 0);
+    const nomeResolvido = String(dtoPerfil.nome ?? dtoPerfil.nomeUsuario).trim();
+    const handleResolvido = dtoPerfil.handle
+      ? String(dtoPerfil.handle)
+      : `@${normalizarHandleUsuario(nomeResolvido) || 'viajante'}`;
+
+    const reviewsDto = Array.isArray(dtoPerfil.reviewsPublicadas)
+      ? (dtoPerfil.reviewsPublicadas as PostBackendDto[])
+      : [];
+    const reviewsPublicadas = reviewsDto.map(adaptarPostBackend);
+
+    const registrosAtividadeDto = Array.isArray(dtoPerfil.atividadeRecente)
+      ? (dtoPerfil.atividadeRecente as RegistroJogoUsuarioBackendDto[])
+      : [];
+    const atividadeRecente: JogoResumoPerfil[] = registrosAtividadeDto.map(
+      (regDto) => {
+        const { jogo, registro } = adaptarRegistroDiarioBackend(regDto);
+        return {
+          id: jogo.id,
+          idJogo: regDto.idJogo,
+          steamAppId: regDto.steamAppId,
+          nome: regDto.jogoTitulo,
+          imagemCapaUrl: regDto.jogoCapaUrl,
+          generoPrincipal: regDto.generos?.[0],
+          anoLancamento: regDto.jogoAno,
+          avaliacaoUsuario:
+            typeof registro.nota === 'number' && registro.nota > 0
+              ? registro.nota
+              : undefined,
+          statusUsuario: registro.status,
+          jogado: registro.jogado,
+          favorito: registro.favorito,
+          queroJogar: registro.queroJogar,
+          dataRegistro: formatarDataCurtaAtividade(regDto.atualizadoEm),
+          atualizadoEmIso: regDto.atualizadoEm,
+        };
+      }
+    );
+
+    const favoritosBackend: JogoResumoPerfil[] = Array.isArray(dtoPerfil.favoritos)
+      ? (
+          dtoPerfil.favoritos as Array<
+            JogoResumoPerfil & { imagem?: string; generos?: string[] }
+          >
+        ).map((f) => {
+          const item = normalizarItemEstante(f);
+          registrarJogoDaEstanteNoCatalogo(item);
+          return {
+            ...item,
+            id: obterIdCanonicoJogo(item.steamAppId),
+            favorito: true,
+          };
+        })
+      : [];
+
+    const distBruta = (dtoPerfil.distribuicaoNotas ?? {}) as Record<
+      string,
+      number
+    >;
+    const distribuicaoNotas: Record<number, number> = {
+      1: Number(distBruta[1] ?? distBruta['1'] ?? 0),
+      2: Number(distBruta[2] ?? distBruta['2'] ?? 0),
+      3: Number(distBruta[3] ?? distBruta['3'] ?? 0),
+      4: Number(distBruta[4] ?? distBruta['4'] ?? 0),
+      5: Number(distBruta[5] ?? distBruta['5'] ?? 0),
+    };
+
+    const seguidores = normalizarListaConexoes(dtoPerfil.seguidores);
+    const seguindo = normalizarListaConexoes(dtoPerfil.seguindo);
+    const chaveAlvo = idResolvido ? String(idResolvido) : handleAlvo;
+
+    return {
+      id: idResolvido,
+      chaveIdentificador: chaveAlvo,
+      nome: nomeResolvido,
+      handle: handleResolvido,
+      email: '',
+      fotoPerfil: resolverUrlMidiaApi(
+        dtoPerfil.fotoPerfil ? String(dtoPerfil.fotoPerfil) : null
+      ),
+      biografiaGamer: dtoPerfil.biografiaGamer
+        ? String(dtoPerfil.biografiaGamer)
+        : '',
+      quantidadeSeguidores: Number(
+        dtoPerfil.quantidadeSeguidores ?? seguidores.length
+      ),
+      quantidadeSeguindo: Number(dtoPerfil.quantidadeSeguindo ?? seguindo.length),
+      seguidores,
+      seguindo,
+      totalJogos: Number(dtoPerfil.totalJogos ?? atividadeRecente.length),
+      jogosFinalizadosAno: Number(dtoPerfil.jogosFinalizadosAno ?? 0),
+      totalAvaliacoes: Number(dtoPerfil.totalAvaliacoes ?? 0),
+      totalReviews: Number(dtoPerfil.totalReviews ?? reviewsPublicadas.length),
+      totalPretendeJogar: Number(dtoPerfil.totalPretendeJogar ?? 0),
+      mediaFogueirasUsuario: Number(dtoPerfil.mediaFogueirasUsuario ?? 0),
+      favoritos: favoritosBackend,
+      pretendeJogar: [],
+      atividadeRecente,
+      distribuicaoNotas,
+      reviewsPublicadas,
+      seguindoAtualmente: Boolean(dtoPerfil.seguindoAtualmente),
+    };
+  }
+
+  // Fallback para descoberta a partir de posts caso o endpoint ainda retorne 404
+  const [resPostsRecentes, resVitrine] = await Promise.allSettled([
+    postsApi.listarRecentes(100),
+    vitrineApi.obterHome(),
+  ]);
+
   const postsColetados = new Map<number, PostBackendDto>();
-  if (resPostsRecentes.status === 'fulfilled' && Array.isArray(resPostsRecentes.value)) {
+  if (
+    resPostsRecentes.status === 'fulfilled' &&
+    Array.isArray(resPostsRecentes.value)
+  ) {
     for (const p of resPostsRecentes.value) {
       postsColetados.set(p.idPost, p);
     }
@@ -383,22 +660,15 @@ export async function obterPerfilPublicoUsuarioAsync(
     })
     .sort((a, b) => (b.dataCriacao || '').localeCompare(a.dataCriacao || ''));
 
-  const idResolvido =
-    Number(dtoPerfil?.id ?? dtoPerfil?.idUsuario ?? 0) ||
-    postsDoUsuario[0]?.idUsuario ||
-    (idAlvoNumero ?? 0);
-
+  const idResolvido = postsDoUsuario[0]?.idUsuario || (idAlvoNumero ?? 0);
   const customAutor = obterDadosCustomizadosDeAutor(
     idResolvido || limpo,
     postsDoUsuario[0]?.autorHandle ?? limpo,
-    (dtoPerfil?.nome as string | undefined) ?? postsDoUsuario[0]?.autorNome
+    postsDoUsuario[0]?.autorNome
   );
 
   const nomeResolvido =
-    customAutor.nome?.trim() ||
-    String(dtoPerfil?.nome ?? dtoPerfil?.nomeUsuario ?? '').trim() ||
-    postsDoUsuario[0]?.autorNome?.trim() ||
-    '';
+    customAutor.nome?.trim() || postsDoUsuario[0]?.autorNome?.trim() || '';
 
   if (!nomeResolvido) {
     return null;
@@ -406,20 +676,15 @@ export async function obterPerfilPublicoUsuarioAsync(
 
   const handleResolvido =
     postsDoUsuario[0]?.autorHandle?.trim() ||
-    (dtoPerfil?.handle ? String(dtoPerfil.handle) : '') ||
     `@${normalizarHandleUsuario(nomeResolvido) || 'viajante'}`;
 
   const fotoResolvida =
     customAutor.fotoPerfil ??
-    (dtoPerfil?.fotoPerfil ? String(dtoPerfil.fotoPerfil) : null) ??
-    postsDoUsuario.find((p) => p.autorFotoPerfil)?.autorFotoPerfil ??
-    null;
+    resolverUrlMidiaApi(
+      postsDoUsuario.find((p) => p.autorFotoPerfil)?.autorFotoPerfil ?? null
+    );
 
-  const bioResolvida =
-    customAutor.biografiaGamer ??
-    (dtoPerfil?.biografiaGamer ? String(dtoPerfil.biografiaGamer) : '') ??
-    '';
-
+  const bioResolvida = customAutor.biografiaGamer ?? '';
   const reviewsPublicadas = postsDoUsuario.map(adaptarPostBackend);
 
   const distribuicaoNotas: Record<number, number> = {
@@ -479,20 +744,17 @@ export async function obterPerfilPublicoUsuarioAsync(
         avaliacaoUsuario: post.nota > 0 ? post.nota : undefined,
         jogado: true,
         statusUsuario: 'zerado',
-        dataRegistro: formatarDataCurtaAtividade(post.dataCriacao) || post.tempoAtras,
+        dataRegistro:
+          formatarDataCurtaAtividade(post.dataCriacao) || post.tempoAtras,
         atualizadoEmIso: post.dataCriacao,
       });
     }
   }
 
   const jogosDoJogador = Array.from(mapaJogos.values());
-  const favoritosBackend = Array.isArray(dtoPerfil?.favoritos)
-    ? (dtoPerfil.favoritos as JogoResumoPerfil[])
-    : [];
-
   const chaveAlvo = idResolvido ? String(idResolvido) : handleAlvo;
   const seguidores = mesclarConexoesComLocais(
-    normalizarListaConexoes(dtoPerfil?.seguidores),
+    [],
     listarSeguidoresLocaisDe(chaveAlvo, handleResolvido).map((r) => ({
       id: r.seguidorId,
       nome: r.seguidorNome,
@@ -501,7 +763,7 @@ export async function obterPerfilPublicoUsuarioAsync(
     }))
   );
   const seguindo = mesclarConexoesComLocais(
-    normalizarListaConexoes(dtoPerfil?.seguindo),
+    [],
     listarSeguindoLocaisDe(chaveAlvo, handleResolvido).map((r) => ({
       id: r.alvoId,
       nome: r.alvoNome,
@@ -517,9 +779,7 @@ export async function obterPerfilPublicoUsuarioAsync(
     : false;
 
   const mediaFogueirasUsuario =
-    totalAvaliacoes > 0
-      ? Number((somaNotas / totalAvaliacoes).toFixed(1))
-      : Number(dtoPerfil?.mediaFogueirasUsuario ?? 0);
+    totalAvaliacoes > 0 ? Number((somaNotas / totalAvaliacoes).toFixed(1)) : 0;
 
   return {
     id: idResolvido,
@@ -533,15 +793,13 @@ export async function obterPerfilPublicoUsuarioAsync(
     quantidadeSeguindo: seguindo.length,
     seguidores,
     seguindo,
-    totalJogos: Number(dtoPerfil?.totalJogos ?? jogosDoJogador.length),
-    jogosFinalizadosAno: Number(
-      dtoPerfil?.jogosFinalizadosAno ?? jogosFinalizadosAno
-    ),
-    totalAvaliacoes: Number(dtoPerfil?.totalAvaliacoes ?? totalAvaliacoes),
+    totalJogos: jogosDoJogador.length,
+    jogosFinalizadosAno,
+    totalAvaliacoes,
     totalReviews: reviewsPublicadas.length,
-    totalPretendeJogar: Number(dtoPerfil?.totalPretendeJogar ?? 0),
+    totalPretendeJogar: 0,
     mediaFogueirasUsuario,
-    favoritos: favoritosBackend,
+    favoritos: [],
     pretendeJogar: [],
     atividadeRecente: jogosDoJogador,
     distribuicaoNotas,
@@ -557,7 +815,7 @@ export async function alternarSeguirUsuarioAsync(alvo: {
   handle: string;
   fotoPerfil?: string | null;
 }): Promise<boolean> {
-  const agoraSegue = alternarSeguirLocal({
+  const agoraSegueOtimista = alternarSeguirLocal({
     id: alvo.chaveIdentificador,
     nome: alvo.nome,
     handle: alvo.handle,
@@ -565,12 +823,21 @@ export async function alternarSeguirUsuarioAsync(alvo: {
   });
 
   if (alvo.id > 0) {
-    void clienteApi(ENDPOINTS_API.USUARIOS.SEGUIR(alvo.id), {
-      method: agoraSegue ? 'POST' : 'DELETE',
-    }).catch(() => {
-      // Mantém estado local caso o endpoint social ainda não esteja habilitado
-    });
+    try {
+      const resposta = await clienteApi<{
+        idAlvo: number;
+        seguindo: boolean;
+        quantidadeSeguidores: number;
+      }>(ENDPOINTS_API.USUARIOS.SEGUIR(alvo.id), {
+        method: agoraSegueOtimista ? 'POST' : 'DELETE',
+      });
+      if (typeof resposta?.seguindo === 'boolean') {
+        return resposta.seguindo;
+      }
+    } catch {
+      // Mantém estado local caso o endpoint esteja offline
+    }
   }
 
-  return agoraSegue;
+  return agoraSegueOtimista;
 }
