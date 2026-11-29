@@ -122,7 +122,7 @@ describe('PaginaReview — Comentários e Blur de Spoiler sem mocks', () => {
     renderizarPaginaReview('/review/10');
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: /Lucas Andrade/i })
+      await screen.findByRole('link', { name: /Lucas Andrade/i })
     ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Escreva um comentário/i), {

@@ -22,5 +22,6 @@ export {
   IconeCheckCirculo,
   IconeRelogio,
   IconeAlerta,
+  IconeSeguidores,
   type IconeProps,
 } from './Icones';

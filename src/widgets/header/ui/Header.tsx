@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BarraPesquisaExpansivel } from '@features/index';
+import {
+  EVENTO_PERFIL_ATUALIZADO,
+  lerDadosCustomizadosPerfil,
+  type DadosCustomizadosPerfil,
+} from '@features/perfil';
 import { ROTAS } from '@shared/config';
 import {
   cn,
@@ -17,15 +22,48 @@ export const Header: React.FC = () => {
   const localizacao = useLocation();
   const autenticado = useAutenticado();
   const [pesquisaExpandida, setPesquisaExpandida] = useState(false);
+  const [perfilCustomizado, setPerfilCustomizado] =
+    useState<DadosCustomizadosPerfil>(() =>
+      autenticado ? lerDadosCustomizadosPerfil() : {}
+    );
   const payload = autenticado ? decodificarPayloadToken() : null;
+
+  useEffect(() => {
+    if (!autenticado) {
+      setPerfilCustomizado({});
+      return;
+    }
+    const sincronizarPerfil = () =>
+      setPerfilCustomizado(lerDadosCustomizadosPerfil());
+    sincronizarPerfil();
+    window.addEventListener(EVENTO_PERFIL_ATUALIZADO, sincronizarPerfil);
+    return () =>
+      window.removeEventListener(EVENTO_PERFIL_ATUALIZADO, sincronizarPerfil);
+  }, [autenticado]);
 
   const emPaginaAutenticacao =
     localizacao.pathname === ROTAS.LOGIN || localizacao.pathname === ROTAS.CADASTRO;
   const exibirAreaPrincipal = autenticado && !emPaginaAutenticacao;
   const emInicio = localizacao.pathname === ROTAS.INICIO;
 
-  const obterHrefSecao = (ancora: string) =>
-    emInicio ? ancora : `${ROTAS.INICIO}${ancora}`;
+  const irParaSecaoVitrine = (
+    evento: React.MouseEvent<HTMLAnchorElement>,
+    ancora: string
+  ) => {
+    if (!emInicio) return;
+    const idAlvo = ancora.replace(/^#/, '');
+    const elemento = document.getElementById(idAlvo);
+    if (elemento && typeof elemento.scrollIntoView === 'function') {
+      evento.preventDefault();
+      elemento.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      window.history.replaceState(null, '', ancora);
+    }
+  };
+
+  const lidarComIrParaPerfil = () => {
+    setPesquisaExpandida(false);
+    navegar(ROTAS.PERFIL);
+  };
 
   const lidarComSaida = () => {
     setPesquisaExpandida(false);
@@ -49,25 +87,17 @@ export const Header: React.FC = () => {
             <span>Checkpoint</span>
           </Link>
 
-          <nav aria-label="Navegação inicial" className="flex items-center gap-3 text-sm">
-            <Link
-              to={ROTAS.INICIO}
-              className="px-3 py-1.5 rounded-lg text-night-300 hover:text-white hover:bg-night-800 transition-colors"
-            >
-              Início
+          <nav aria-label="Navegação inicial" className="flex items-center gap-2.5 text-sm">
+            <Link to={ROTAS.LOGIN}>
+              <Botao variante="fantasma" tamanho="pequeno">
+                Entrar
+              </Botao>
             </Link>
-            <div className="flex items-center gap-2.5">
-              <Link to={ROTAS.LOGIN}>
-                <Botao variante="fantasma" tamanho="pequeno">
-                  Entrar
-                </Botao>
-              </Link>
-              <Link to={ROTAS.CADASTRO}>
-                <Botao variante="primario" tamanho="pequeno">
-                  Criar Conta
-                </Botao>
-              </Link>
-            </div>
+            <Link to={ROTAS.CADASTRO}>
+              <Botao variante="primario" tamanho="pequeno">
+                Criar Conta
+              </Botao>
+            </Link>
           </nav>
         </div>
       </header>
@@ -80,6 +110,15 @@ export const Header: React.FC = () => {
         <div className="flex items-center gap-6 lg:gap-8 min-w-0">
           <Link
             to={ROTAS.INICIO}
+            onClick={() => {
+              if (emInicio && typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+                try {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                } catch {
+                  // Ambiente de teste sem suporte a scrollTo
+                }
+              }
+            }}
             className="flex shrink-0 items-center gap-3 text-lg font-extrabold text-white hover:text-ember-400 transition-colors"
           >
             <img
@@ -98,40 +137,33 @@ export const Header: React.FC = () => {
             )}
           >
             <Link
-              to={ROTAS.INICIO}
-              className={cn(
-                'rounded-lg px-3 py-1.5 transition-colors whitespace-nowrap',
-                emInicio
-                  ? 'text-white bg-night-800/80 border border-night-700/70'
-                  : 'text-night-300 hover:text-white hover:bg-night-800/60'
-              )}
-            >
-              Início
-            </Link>
-            <a
-              href={obterHrefSecao('#explorar-generos')}
+              to={{ pathname: ROTAS.INICIO, hash: '#explorar-generos' }}
+              onClick={(e) => irParaSecaoVitrine(e, '#explorar-generos')}
               className="rounded-lg px-3 py-1.5 text-night-300 hover:text-white hover:bg-night-800/60 transition-colors whitespace-nowrap"
             >
               Explorar
-            </a>
-            <a
-              href={obterHrefSecao('#secao-top-10-fogueira')}
+            </Link>
+            <Link
+              to={{ pathname: ROTAS.INICIO, hash: '#secao-top-10-fogueira' }}
+              onClick={(e) => irParaSecaoVitrine(e, '#secao-top-10-fogueira')}
               className="rounded-lg px-3 py-1.5 text-night-300 hover:text-white hover:bg-night-800/60 transition-colors whitespace-nowrap"
             >
               Top 10
-            </a>
-            <a
-              href={obterHrefSecao('#secao-reviews-comunidade')}
+            </Link>
+            <Link
+              to={{ pathname: ROTAS.INICIO, hash: '#secao-reviews-comunidade' }}
+              onClick={(e) => irParaSecaoVitrine(e, '#secao-reviews-comunidade')}
               className="rounded-lg px-3 py-1.5 text-night-300 hover:text-white hover:bg-night-800/60 transition-colors whitespace-nowrap"
             >
               Comunidade
-            </a>
-            <a
-              href={obterHrefSecao('#secao-minha-estante')}
+            </Link>
+            <Link
+              to={{ pathname: ROTAS.INICIO, hash: '#secao-minha-estante' }}
+              onClick={(e) => irParaSecaoVitrine(e, '#secao-minha-estante')}
               className="rounded-lg px-3 py-1.5 text-night-300 hover:text-white hover:bg-night-800/60 transition-colors whitespace-nowrap"
             >
               Minha Estante
-            </a>
+            </Link>
           </nav>
         </div>
 
@@ -151,7 +183,9 @@ export const Header: React.FC = () => {
             {/* Menu Hambúrguer (3 traços) no lugar do antigo botão Sair */}
             <MenuHamburguer
               emailUsuario={payload?.email}
-              nomeUsuario={payload?.unique_name}
+              nomeUsuario={perfilCustomizado.nome || payload?.unique_name}
+              urlFotoPerfil={perfilCustomizado.fotoPerfil || undefined}
+              aoAcessarPerfil={lidarComIrParaPerfil}
               aoIrParaConfiguracoes={() => navegar(ROTAS.CONFIGURACOES)}
               aoSair={lidarComSaida}
             />

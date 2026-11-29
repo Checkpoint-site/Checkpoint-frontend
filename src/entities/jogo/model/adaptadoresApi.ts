@@ -1,13 +1,18 @@
-import type {
-  ComentarioBackendDto,
-  FaixaDistribuicaoFogueirasBackendDto,
-  JogoDetalhesBackendDto,
-  JogoResumoBackendDto,
-  PostBackendDto,
-  RegistroJogoUsuarioBackendDto,
-  VitrineHomeBackendDto,
+import {
+  resolverUrlMidiaApi,
+  type ComentarioBackendDto,
+  type FaixaDistribuicaoFogueirasBackendDto,
+  type JogoDetalhesBackendDto,
+  type JogoResumoBackendDto,
+  type PostBackendDto,
+  type RegistroJogoUsuarioBackendDto,
+  type VitrineHomeBackendDto,
 } from '@shared/api';
-import { decodificarPayloadToken } from '@shared/lib';
+import {
+  decodificarPayloadToken,
+  lerDadosCustomizadosPerfil,
+  obterDadosCustomizadosDeAutor,
+} from '@shared/lib';
 import {
   TODOS_OS_JOGOS_MOCK,
   type FaixaDistribuicaoNota,
@@ -368,14 +373,29 @@ const pertenceAoUsuarioLogado = (idUsuario: number, doUsuarioDto: boolean): bool
 export const adaptarPostBackend = (dto: PostBackendDto): ReviewComunidade => {
   const jogoId = obterIdCanonicoJogo(dto.steamAppId);
   const paleta = obterPaletaJogo(dto.steamAppId);
+  const ehDoUsuarioAtual = pertenceAoUsuarioLogado(
+    dto.idUsuario,
+    dto.doUsuarioAtual
+  );
+  const customAutor = ehDoUsuarioAtual
+    ? lerDadosCustomizadosPerfil()
+    : obterDadosCustomizadosDeAutor(
+        dto.idUsuario,
+        dto.autorHandle,
+        dto.autorNome
+      );
 
   return {
     id: String(dto.idPost),
     idPostBackend: dto.idPost,
-    autorNome: dto.autorNome,
+    autorId: dto.idUsuario,
+    autorNome: customAutor.nome || dto.autorNome,
     autorHandle: dto.autorHandle,
     autorIniciais: dto.autorIniciais,
-    autorFotoPerfil: dto.autorFotoPerfil ?? undefined,
+    autorFotoPerfil:
+      customAutor.fotoPerfil ||
+      resolverUrlMidiaApi(dto.autorFotoPerfil) ||
+      undefined,
     jogoId,
     steamAppId: dto.steamAppId,
     jogoTitulo: dto.jogoTitulo,
@@ -393,25 +413,45 @@ export const adaptarPostBackend = (dto: PostBackendDto): ReviewComunidade => {
     status: normalizarStatus(dto.status),
     tags: dto.tags && dto.tags.length > 0 ? dto.tags : undefined,
     contemSpoiler: dto.contemSpoiler,
-    doUsuarioAtual: pertenceAoUsuarioLogado(dto.idUsuario, dto.doUsuarioAtual),
+    doUsuarioAtual: ehDoUsuarioAtual,
   };
 };
 
-export const adaptarComentarioBackend = (dto: ComentarioBackendDto): ComentarioReview => ({
-  id: String(dto.idComentario),
-  idComentarioBackend: dto.idComentario,
-  reviewId: String(dto.idPost),
-  autorNome: dto.autorNome,
-  autorHandle: dto.autorHandle,
-  autorIniciais: dto.autorIniciais,
-  autorFotoPerfil: dto.autorFotoPerfil ?? undefined,
-  texto: dto.texto,
-  curtidas: dto.curtidas,
-  curtidaPeloUsuario: dto.curtidaPeloUsuario,
-  tempoAtras: dto.tempoAtras,
-  contemSpoiler: dto.contemSpoiler,
-  doUsuarioAtual: pertenceAoUsuarioLogado(dto.idUsuario, dto.doUsuarioAtual),
-});
+export const adaptarComentarioBackend = (
+  dto: ComentarioBackendDto
+): ComentarioReview => {
+  const ehDoUsuarioAtual = pertenceAoUsuarioLogado(
+    dto.idUsuario,
+    dto.doUsuarioAtual
+  );
+  const customAutor = ehDoUsuarioAtual
+    ? lerDadosCustomizadosPerfil()
+    : obterDadosCustomizadosDeAutor(
+        dto.idUsuario,
+        dto.autorHandle,
+        dto.autorNome
+      );
+
+  return {
+    id: String(dto.idComentario),
+    idComentarioBackend: dto.idComentario,
+    reviewId: String(dto.idPost),
+    autorId: dto.idUsuario,
+    autorNome: customAutor.nome || dto.autorNome,
+    autorHandle: dto.autorHandle,
+    autorIniciais: dto.autorIniciais,
+    autorFotoPerfil:
+      customAutor.fotoPerfil ||
+      resolverUrlMidiaApi(dto.autorFotoPerfil) ||
+      undefined,
+    texto: dto.texto,
+    curtidas: dto.curtidas,
+    curtidaPeloUsuario: dto.curtidaPeloUsuario,
+    tempoAtras: dto.tempoAtras,
+    contemSpoiler: dto.contemSpoiler,
+    doUsuarioAtual: ehDoUsuarioAtual,
+  };
+};
 
 export const adaptarRegistroDiarioBackend = (
   dto: RegistroJogoUsuarioBackendDto

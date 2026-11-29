@@ -1,1 +1,8 @@
-export { ROTAS, ROUTES, rotaJogo, rotaAvaliarJogo, rotaReview } from './routes';
+export {
+  ROTAS,
+  ROUTES,
+  rotaJogo,
+  rotaAvaliarJogo,
+  rotaReview,
+  rotaPerfilUsuario,
+} from './routes';
