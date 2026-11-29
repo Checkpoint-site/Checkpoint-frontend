@@ -165,6 +165,7 @@ export const PaginaPerfilPublico: React.FC = () => {
       nome: perfil.nome,
       handle: perfil.handle,
       fotoPerfil: perfil.fotoPerfil,
+      seguindoAtualmente: perfil.seguindoAtualmente,
     });
     await carregarPerfil();
   };
