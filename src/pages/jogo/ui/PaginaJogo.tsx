@@ -51,6 +51,7 @@ export const PaginaJogo: React.FC = () => {
   const [relacionadosRemotos, setRelacionadosRemotos] = useState<JogoResumo[] | null>(null);
   const [reviewsRemotas, setReviewsRemotas] = useState<ReviewComunidade[] | null>(null);
   const [ordenacao, setOrdenacao] = useState<OrdenacaoReviews>('recentes');
+  const [avisoFavorito, setAvisoFavorito] = useState<string | null>(null);
 
   const {
     registros,
@@ -350,7 +351,10 @@ export const PaginaJogo: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => alternarFavorito(jogo.id)}
+                  onClick={async () => {
+                    const resultado = await alternarFavorito(jogo.id);
+                    setAvisoFavorito(resultado.sucesso ? null : resultado.motivo);
+                  }}
                   aria-pressed={favorito}
                   className={cn(
                     'rounded-xl border py-2.5 px-2 text-xs font-semibold transition-colors cursor-pointer',
@@ -362,6 +366,11 @@ export const PaginaJogo: React.FC = () => {
                   {favorito ? 'Favorito' : 'Favoritar'}
                 </button>
               </div>
+              {avisoFavorito && (
+                <p role="alert" className="text-[11px] leading-snug font-medium text-ember-300">
+                  {avisoFavorito}
+                </p>
+              )}
             </div>
 
             <div className="space-y-4">

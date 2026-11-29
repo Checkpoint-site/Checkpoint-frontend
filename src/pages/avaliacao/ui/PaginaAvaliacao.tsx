@@ -3,6 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   adaptarDetalhesJogoBackend,
   buscarJogoNoCatalogo,
+  contarFavoritos,
+  LIMITE_FAVORITOS,
+  MENSAGEM_LIMITE_FAVORITOS,
   resolverSteamAppIdDeJogoId,
   useBibliotecaFogueira,
   type JogoResumo,
@@ -122,6 +125,8 @@ export const PaginaAvaliacao: React.FC = () => {
   const [nota, setNota] = useState<number>(registroAtual?.nota ?? 5);
   const [notaHover, setNotaHover] = useState<number | null>(null);
   const [favorito, setFavorito] = useState<boolean>(Boolean(registroAtual?.favorito));
+  const limiteFavoritosAtingido =
+    !registroAtual?.favorito && contarFavoritos(registros) >= LIMITE_FAVORITOS;
   const [tagsSelecionadas, setTagsSelecionadas] = useState<string[]>(registroAtual?.tags ?? []);
   const [comentario, setComentario] = useState<string>(registroAtual?.comentario ?? '');
   const [contemSpoiler, setContemSpoiler] = useState<boolean>(
@@ -403,8 +408,10 @@ export const PaginaAvaliacao: React.FC = () => {
                   type="button"
                   onClick={() => setFavorito((anterior) => !anterior)}
                   aria-pressed={favorito}
+                  disabled={limiteFavoritosAtingido && !favorito}
+                  title={limiteFavoritosAtingido && !favorito ? MENSAGEM_LIMITE_FAVORITOS : undefined}
                   className={cn(
-                    'inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer',
+                    'inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
                     favorito
                       ? 'border-rose-500/70 bg-rose-500/15 text-rose-300'
                       : 'border-night-700 bg-night-900 text-night-300 hover:text-white hover:border-night-500'
@@ -420,7 +427,13 @@ export const PaginaAvaliacao: React.FC = () => {
                   >
                     <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
                   </svg>
-                  <span>{favorito ? 'Nos favoritos' : 'Favoritar'}</span>
+                  <span>
+                    {favorito
+                      ? 'Nos favoritos'
+                      : limiteFavoritosAtingido
+                        ? `Favoritos cheios (${LIMITE_FAVORITOS}/${LIMITE_FAVORITOS})`
+                        : 'Favoritar'}
+                  </span>
                 </button>
               </div>
 

@@ -78,6 +78,7 @@ export const PaginaPerfil: React.FC = () => {
   const [abaAtiva, setAbaAtiva] = useState<AbaPerfil>('perfil');
   const [modalEdicaoAberto, setModalEdicaoAberto] = useState(false);
   const [modalFavoritoAberto, setModalFavoritoAberto] = useState(false);
+  const [avisoFavoritos, setAvisoFavoritos] = useState<string | null>(null);
   const [abaConexoesAberta, setAbaConexoesAberta] =
     useState<AbaConexoesPerfil | null>(null);
   const [versaoCatalogo, setVersaoCatalogo] = useState(0);
@@ -90,7 +91,7 @@ export const PaginaPerfil: React.FC = () => {
     reviewsExcluidas,
     alternarJogado,
     alternarQueroJogar,
-    alternarFavorito,
+    definirFavorito,
     alternarCurtidaReview,
     excluirReview,
   } = useBibliotecaFogueira();
@@ -323,23 +324,18 @@ export const PaginaPerfil: React.FC = () => {
     });
   };
 
-  const lidarComAdicionarFavorito = (jogo: JogoCatalogo) => {
+  const lidarComAdicionarFavorito = async (jogo: JogoCatalogo) => {
     registrarJogoNoCache(jogo);
-    if (!registros[jogo.id]?.favorito) {
-      alternarFavorito(jogo.id);
-    }
+    const resultado = await definirFavorito(jogo.id, true);
+    setAvisoFavoritos(resultado.sucesso ? null : resultado.motivo);
   };
 
   const lidarComRemoverFavorito = (jogo: JogoResumoPerfil) => {
     const id = jogo.id || obterIdCanonicoJogo(jogo.steamAppId);
     garantirJogoNoCatalogo(jogo);
-    if (registros[id]?.favorito) {
-      alternarFavorito(id);
-    } else {
-      // Caso tenha vindo apenas de /estantes/me ainda sem chave local
-      alternarFavorito(id);
-      alternarFavorito(id);
-    }
+    setAvisoFavoritos(null);
+    // Remove mesmo quando o favorito veio apenas de /estantes/me, sem chave local
+    void definirFavorito(id, false);
     setPerfilBase((atual) =>
       atual
         ? {
@@ -513,6 +509,11 @@ export const PaginaPerfil: React.FC = () => {
               aoAdicionarFavorito={() => setModalFavoritoAberto(true)}
               aoRemoverFavorito={lidarComRemoverFavorito}
             />
+            {avisoFavoritos && (
+              <p role="alert" className="-mt-6 text-xs font-medium text-ember-300">
+                {avisoFavoritos}
+              </p>
+            )}
 
             <AtividadeRecente
               jogos={perfilExibido.atividadeRecente}
@@ -818,6 +819,11 @@ export const PaginaPerfil: React.FC = () => {
             aoAdicionarFavorito={() => setModalFavoritoAberto(true)}
             aoRemoverFavorito={lidarComRemoverFavorito}
           />
+          {avisoFavoritos && (
+            <p role="alert" className="text-xs font-medium text-ember-300">
+              {avisoFavoritos}
+            </p>
+          )}
           <div className="space-y-4">
             <h2 className="text-xs font-bold uppercase tracking-widest text-night-400 border-b border-night-800 pb-2">
               Estante Pretende Jogar ({perfilExibido.pretendeJogar.length})

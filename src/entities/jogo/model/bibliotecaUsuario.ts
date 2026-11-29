@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { diarioApi, estantesApi, postsApi } from '@shared/api';
+import { diarioApi, ErroApi, estantesApi, postsApi } from '@shared/api';
 import {
   EVENTO_MUDANCA_AUTENTICACAO,
   decodificarPayloadToken,
@@ -31,6 +31,18 @@ const CHAVES_LEGADAS_V1 = [
 ] as const;
 const PREFIXO_BIBLIOTECA_V2 = 'checkpoint_biblioteca_v2';
 const EVENTO_ATUALIZACAO_BIBLIOTECA = 'checkpoint:biblioteca-atualizada';
+
+/** Favoritos são a vitrine de "pérolas" do perfil: no máximo 4 jogos. */
+export const LIMITE_FAVORITOS = 4;
+export const MENSAGEM_LIMITE_FAVORITOS = `Você já escolheu seus ${LIMITE_FAVORITOS} favoritos. Remova um deles para adicionar outro.`;
+
+export type ResultadoFavorito =
+  | { sucesso: true }
+  | { sucesso: false; motivo: string };
+
+export const contarFavoritos = (
+  registros: Record<string, { favorito?: boolean } | undefined>
+): number => Object.values(registros).filter((reg) => reg?.favorito).length;
 
 export interface EstadoBiblioteca {
   registros: Record<string, RegistroJogoUsuario>;
@@ -398,38 +410,70 @@ export const useBibliotecaFogueira = () => {
     [atualizarEstado]
   );
 
-  const alternarFavorito = useCallback(
-    (jogoId: string) => {
-      const jaEraFavorito = Boolean(estadoMemoria.registros[jogoId]?.favorito);
-      const proximoFavorito = !jaEraFavorito;
+  const definirFavorito = useCallback(
+    async (jogoId: string, desejarFavorito: boolean): Promise<ResultadoFavorito> => {
+      const eraFavorito = Boolean(estadoMemoria.registros[jogoId]?.favorito);
+      if (desejarFavorito && eraFavorito) {
+        return { sucesso: true };
+      }
 
-      atualizarEstado((atual) => {
-        const reg = atual.registros[jogoId];
-        return {
-          ...atual,
-          registros: {
-            ...atual.registros,
-            [jogoId]: {
-              ...reg,
-              jogoId,
-              favorito: proximoFavorito,
-              atualizadoEm: new Date().toISOString(),
+      if (desejarFavorito && contarFavoritos(estadoMemoria.registros) >= LIMITE_FAVORITOS) {
+        return { sucesso: false, motivo: MENSAGEM_LIMITE_FAVORITOS };
+      }
+
+      const aplicarFavorito = (valor: boolean) =>
+        atualizarEstado((atual) => {
+          const reg = atual.registros[jogoId];
+          return {
+            ...atual,
+            registros: {
+              ...atual.registros,
+              [jogoId]: {
+                ...reg,
+                jogoId,
+                favorito: valor,
+                atualizadoEm: new Date().toISOString(),
+              },
             },
-          },
-        };
-      });
+          };
+        });
+
+      aplicarFavorito(desejarFavorito);
 
       const steamAppId = resolverSteamAppIdDeJogoId(jogoId);
-      if (possuiToken() && steamAppId) {
-        const acao = proximoFavorito
-          ? estantesApi.adicionarJogo('favoritos', steamAppId)
-          : estantesApi.removerJogo('favoritos', steamAppId);
-        void acao.catch(() => {
-          // Ignora falha de rede preservando atualização otimista
-        });
+      if (!possuiToken() || !steamAppId) {
+        return { sucesso: true };
+      }
+
+      try {
+        if (desejarFavorito) {
+          await estantesApi.adicionarJogo('favoritos', steamAppId);
+        } else {
+          await estantesApi.removerJogo('favoritos', steamAppId);
+        }
+        return { sucesso: true };
+      } catch (erro) {
+        const codigo = erro instanceof ErroApi ? erro.codigoStatus : 0;
+        const recusadoPeloBackend = codigo >= 400 && codigo < 500 && codigo !== 409;
+        if (recusadoPeloBackend && erro instanceof ErroApi) {
+          // Backend recusou (ex.: limite de 4 favoritos): desfaz a marcação otimista
+          aplicarFavorito(eraFavorito);
+          return {
+            sucesso: false,
+            motivo: erro.message || MENSAGEM_LIMITE_FAVORITOS,
+          };
+        }
+        // Falha de rede: preserva a atualização otimista
+        return { sucesso: true };
       }
     },
     [atualizarEstado]
+  );
+
+  const alternarFavorito = useCallback(
+    (jogoId: string): Promise<ResultadoFavorito> =>
+      definirFavorito(jogoId, !estadoMemoria.registros[jogoId]?.favorito),
+    [definirFavorito]
   );
 
   const alternarCurtidaReview = useCallback(
@@ -735,6 +779,7 @@ export const useBibliotecaFogueira = () => {
     alternarJogado,
     alternarQueroJogar,
     alternarFavorito,
+    definirFavorito,
     alternarCurtidaReview,
     salvarAvaliacao,
     excluirReview,
