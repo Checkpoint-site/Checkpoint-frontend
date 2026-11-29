@@ -17,6 +17,11 @@ export {
   IconeSetaBaixo,
   IconeBonecoAnonimo,
   IconeChamaNota,
+  IconeEscudo,
+  IconeCadeado,
+  IconeCheckCirculo,
+  IconeRelogio,
+  IconeAlerta,
   IconeSeguidores,
   type IconeProps,
 } from './Icones';

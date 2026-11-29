@@ -40,3 +40,19 @@ export {
   type SecaoVitrineBackendDto,
   type VitrineHomeBackendDto,
 } from './fogueiraApi';
+export {
+  moderacaoApi,
+  type StatusSolicitacaoModerador,
+  type CriarSolicitacaoModeradorRequestDto,
+  type RecusarSolicitacaoModeradorRequestDto,
+  type SolicitacaoModeradorResponseDto,
+} from './moderacao';
+export {
+  notificacoesApi,
+  type TipoNotificacaoBackend,
+  type NotificacaoBackendDto,
+  type PromocaoNotificacaoBackendDto,
+  type ResumoNotificacoesBackendDto,
+  type ContadorNotificacoesBackendDto,
+  type MarcarTodasLidasBackendDto,
+} from './notificacoes';

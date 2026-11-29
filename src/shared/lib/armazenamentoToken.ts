@@ -6,6 +6,7 @@ export interface PayloadJwt {
   email?: string;
   nameid?: string;
   unique_name?: string;
+  role?: string;
   exp?: number;
   iat?: number;
   [chave: string]: unknown;

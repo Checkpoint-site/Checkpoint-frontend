@@ -533,3 +533,134 @@ export const IconeSeguidores: React.FC<IconeProps> = ({
     <path d="M16 3.13a4 4 0 0 1 0 7.75" />
   </svg>
 );
+
+/**
+ * Ícone de Escudo (Moderação / Solicitação de Moderador).
+ */
+export const IconeEscudo: React.FC<IconeProps> = ({
+  tamanho = 20,
+  className,
+  ...props
+}) => (
+  <svg
+    width={tamanho}
+    height={tamanho}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+    {...props}
+  >
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+    <path d="m9 12 2 2 4-4" />
+  </svg>
+);
+
+/**
+ * Ícone de Cadeado (Segurança / Senha).
+ */
+export const IconeCadeado: React.FC<IconeProps> = ({
+  tamanho = 20,
+  className,
+  ...props
+}) => (
+  <svg
+    width={tamanho}
+    height={tamanho}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+    {...props}
+  >
+    <rect x="3" y="11" width="18" height="11" rx="2.5" />
+    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+  </svg>
+);
+
+/**
+ * Ícone de Check Circular (Aprovação / Concluído).
+ */
+export const IconeCheckCirculo: React.FC<IconeProps> = ({
+  tamanho = 18,
+  className,
+  ...props
+}) => (
+  <svg
+    width={tamanho}
+    height={tamanho}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+    {...props}
+  >
+    <circle cx="12" cy="12" r="9.5" />
+    <path d="m8.5 12.2 2.4 2.4 4.8-5.1" />
+  </svg>
+);
+
+/**
+ * Ícone de Relógio (Pendente / Aguardando aprovação).
+ */
+export const IconeRelogio: React.FC<IconeProps> = ({
+  tamanho = 18,
+  className,
+  ...props
+}) => (
+  <svg
+    width={tamanho}
+    height={tamanho}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+    {...props}
+  >
+    <circle cx="12" cy="12" r="9.5" />
+    <polyline points="12 7 12 12 15.5 14" />
+  </svg>
+);
+
+/**
+ * Ícone de Alerta (Aviso / Zona de perigo / Recusa).
+ */
+export const IconeAlerta: React.FC<IconeProps> = ({
+  tamanho = 18,
+  className,
+  ...props
+}) => (
+  <svg
+    width={tamanho}
+    height={tamanho}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+    {...props}
+  >
+    <circle cx="12" cy="12" r="9.5" />
+    <line x1="12" y1="8" x2="12" y2="12.5" />
+    <circle cx="12" cy="16" r="0.8" fill="currentColor" stroke="none" />
+  </svg>
+);

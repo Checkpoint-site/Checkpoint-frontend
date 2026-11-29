@@ -186,6 +186,7 @@ export const Header: React.FC = () => {
               nomeUsuario={perfilCustomizado.nome || payload?.unique_name}
               urlFotoPerfil={perfilCustomizado.fotoPerfil || undefined}
               aoAcessarPerfil={lidarComIrParaPerfil}
+              aoIrParaConfiguracoes={() => navegar(ROTAS.CONFIGURACOES)}
               aoSair={lidarComSaida}
             />
           </div>

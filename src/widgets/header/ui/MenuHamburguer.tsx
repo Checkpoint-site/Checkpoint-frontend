@@ -20,6 +20,7 @@ export interface MenuHamburguerProps {
   aoAcessarPerfil?: () => void;
   aoSair: () => void;
   aoAbrir?: () => void;
+  aoIrParaConfiguracoes?: () => void;
 }
 
 export const MenuHamburguer: React.FC<MenuHamburguerProps> = ({
@@ -29,6 +30,7 @@ export const MenuHamburguer: React.FC<MenuHamburguerProps> = ({
   aoAcessarPerfil,
   aoSair,
   aoAbrir,
+  aoIrParaConfiguracoes,
 }) => {
   const navegar = useNavigate();
   const localizacao = useLocation();
@@ -84,6 +86,16 @@ export const MenuHamburguer: React.FC<MenuHamburguerProps> = ({
   const confirmarSaida = () => {
     fecharMenu();
     aoSair();
+  };
+
+  const abrirConfiguracoes = () => {
+    if (aoIrParaConfiguracoes) {
+      fecharMenu();
+      aoIrParaConfiguracoes();
+      return;
+    }
+
+    setAvisoSecao('A área de Configurações estará disponível em breve.');
   };
 
   return (
@@ -238,11 +250,7 @@ export const MenuHamburguer: React.FC<MenuHamburguerProps> = ({
 
                   <button
                     type="button"
-                    onClick={() =>
-                      setAvisoSecao(
-                        'A área de Configurações estará disponível em breve.'
-                      )
-                    }
+                    onClick={abrirConfiguracoes}
                     className="group flex w-full items-center justify-between rounded-2xl border border-night-800 bg-night-950/60 px-4 py-3.5 text-left transition-all duration-200 hover:border-fire-500/40 hover:bg-night-800/90 cursor-pointer"
                   >
                     <div className="flex items-center gap-3.5">

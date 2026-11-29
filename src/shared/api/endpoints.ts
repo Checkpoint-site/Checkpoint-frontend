@@ -47,6 +47,20 @@ export const ENDPOINTS_API = {
       steamAppId: number
     ) => `/estantes/${tipoEstante}/jogos/${steamAppId}`,
   },
+  MODERACAO: {
+    SOLICITACOES: '/moderacao/solicitacoes',
+    MINHA_SOLICITACAO: '/moderacao/solicitacoes/minha',
+    CANCELAR_SOLICITACAO: (id: number) => `/moderacao/solicitacoes/${id}/cancelar`,
+    APROVAR_SOLICITACAO: (id: number) => `/moderacao/solicitacoes/${id}/aprovar`,
+    RECUSAR_SOLICITACAO: (id: number) => `/moderacao/solicitacoes/${id}/recusar`,
+  },
+  NOTIFICACOES: {
+    LISTAR: '/notificacoes',
+    CONTADOR_NAO_LIDAS: '/notificacoes/nao-lidas/contador',
+    MARCAR_LIDA: (idNotificacao: number) => `/notificacoes/${idNotificacao}/lida`,
+    LER_TODAS: '/notificacoes/ler-todas',
+    EXCLUIR: (idNotificacao: number) => `/notificacoes/${idNotificacao}`,
+  },
   USUARIOS: {
     ME: '/usuarios/me',
     MINHA_FOTO: '/usuarios/me/foto',

@@ -12,6 +12,7 @@ import {
   PaginaJogo,
   PaginaAvaliacao,
   PaginaReview,
+  PaginaConfiguracoes,
 } from '@pages/index';
 
 const LayoutVitrine: React.FC = () => {
@@ -66,6 +67,7 @@ export const AppRouter: React.FC = () => {
             <Route path={ROTAS.JOGO} element={<PaginaJogo />} />
             <Route path={ROTAS.AVALIAR_JOGO} element={<PaginaAvaliacao />} />
             <Route path={ROTAS.REVIEW} element={<PaginaReview />} />
+            <Route path={ROTAS.CONFIGURACOES} element={<PaginaConfiguracoes />} />
           </Route>
         </Route>
         <Route element={<LayoutPrincipal />}>

@@ -5,3 +5,4 @@ export { PaginaPerfil, PaginaPerfilPublico } from './perfil';
 export { PaginaJogo } from './jogo';
 export { PaginaAvaliacao } from './avaliacao';
 export { PaginaReview } from './review';
+export { PaginaConfiguracoes } from './configuracoes';
