@@ -18,7 +18,7 @@ import {
 } from '@shared/api';
 import {
   EVENTO_PERFIL_ATUALIZADO,
-  alternarSeguirLocal,
+  definirSeguirLocal,
   decodificarPayloadToken,
   lerDadosCustomizadosPerfil,
   listarSeguidoresLocaisDe,
@@ -814,13 +814,18 @@ export async function alternarSeguirUsuarioAsync(alvo: {
   nome: string;
   handle: string;
   fotoPerfil?: string | null;
+  /** Estado exibido na tela (vindo do backend); decide entre seguir e deixar de seguir. */
+  seguindoAtualmente: boolean;
 }): Promise<boolean> {
-  const agoraSegueOtimista = alternarSeguirLocal({
+  const desejaSeguir = !alvo.seguindoAtualmente;
+  const alvoLocal = {
     id: alvo.chaveIdentificador,
     nome: alvo.nome,
     handle: alvo.handle,
     fotoPerfil: alvo.fotoPerfil,
-  });
+  };
+
+  definirSeguirLocal(alvoLocal, desejaSeguir);
 
   if (alvo.id > 0) {
     try {
@@ -829,9 +834,10 @@ export async function alternarSeguirUsuarioAsync(alvo: {
         seguindo: boolean;
         quantidadeSeguidores: number;
       }>(ENDPOINTS_API.USUARIOS.SEGUIR(alvo.id), {
-        method: agoraSegueOtimista ? 'POST' : 'DELETE',
+        method: desejaSeguir ? 'POST' : 'DELETE',
       });
       if (typeof resposta?.seguindo === 'boolean') {
+        definirSeguirLocal(alvoLocal, resposta.seguindo);
         return resposta.seguindo;
       }
     } catch {
@@ -839,5 +845,5 @@ export async function alternarSeguirUsuarioAsync(alvo: {
     }
   }
 
-  return agoraSegueOtimista;
+  return desejaSeguir;
 }

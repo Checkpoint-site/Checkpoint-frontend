@@ -233,6 +233,23 @@ export function listarSeguindoLocaisDe(
   );
 }
 
+/**
+ * Garante que o grafo local reflita o estado desejado (seguindo ou não),
+ * sem inverter às cegas: evita divergência com o estado vindo do backend.
+ */
+export function definirSeguirLocal(
+  alvo: { id: string; nome: string; handle: string; fotoPerfil?: string | null },
+  seguir: boolean
+): void {
+  const eu = obterIdentificadorUsuarioLogado();
+  if (!eu || eu.id === alvo.id) return;
+
+  const jaSegue = verificarSeguindoLocal(eu.id, alvo.id || alvo.handle);
+  if (jaSegue !== seguir) {
+    alternarSeguirLocal(alvo);
+  }
+}
+
 export function alternarSeguirLocal(alvo: {
   id: string;
   nome: string;
