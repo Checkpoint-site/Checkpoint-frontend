@@ -46,3 +46,12 @@ export {
   type RecusarSolicitacaoModeradorRequestDto,
   type SolicitacaoModeradorResponseDto,
 } from './moderacao';
+export {
+  notificacoesApi,
+  type TipoNotificacaoBackend,
+  type NotificacaoBackendDto,
+  type PromocaoNotificacaoBackendDto,
+  type ResumoNotificacoesBackendDto,
+  type ContadorNotificacoesBackendDto,
+  type MarcarTodasLidasBackendDto,
+} from './notificacoes';
