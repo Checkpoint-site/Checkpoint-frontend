@@ -14,8 +14,11 @@ import {
   IconeAlerta,
   IconeChamaNota,
   IconeCheckCirculo,
+  IconeComentario,
+  IconeCoracao,
   IconeEscudo,
   IconeLixeira,
+  IconeSeguirUsuario,
   IconeSino,
 } from '@shared/ui';
 
@@ -44,8 +47,18 @@ function renderizarIconeNotificacao(tipo: TipoNotificacaoBackend): {
     case 'CurtidaPost':
     case 'CurtidaComentario':
       return {
-        icone: <IconeChamaNota tamanho={16} />,
+        icone: <IconeCoracao tamanho={16} />,
+        classeContainer: 'border-rose-500/35 bg-rose-500/15 text-rose-400',
+      };
+    case 'ComentarioPost':
+      return {
+        icone: <IconeComentario tamanho={16} />,
         classeContainer: 'border-fire-500/35 bg-fire-500/15 text-ember-400',
+      };
+    case 'NovoSeguidor':
+      return {
+        icone: <IconeSeguirUsuario tamanho={16} />,
+        classeContainer: 'border-sky-500/35 bg-sky-500/15 text-sky-400',
       };
     case 'SolicitacaoModeradorAprovada':
       return {

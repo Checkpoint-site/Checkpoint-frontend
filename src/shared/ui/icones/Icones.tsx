@@ -664,3 +664,81 @@ export const IconeAlerta: React.FC<IconeProps> = ({
     <circle cx="12" cy="16" r="0.8" fill="currentColor" stroke="none" />
   </svg>
 );
+
+/**
+ * Ícone de Coração (Curtidas em reviews e comentários).
+ */
+export const IconeCoracao: React.FC<IconeProps> = ({
+  tamanho = 18,
+  className,
+  ...props
+}) => (
+  <svg
+    width={tamanho}
+    height={tamanho}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+    {...props}
+  >
+    <path d="M19.5 12.6 12 20l-7.5-7.4A4.9 4.9 0 0 1 12 6.1a4.9 4.9 0 0 1 7.5 6.5z" />
+  </svg>
+);
+
+/**
+ * Ícone de Usuário com "+" (Novo seguidor).
+ */
+export const IconeSeguirUsuario: React.FC<IconeProps> = ({
+  tamanho = 18,
+  className,
+  ...props
+}) => (
+  <svg
+    width={tamanho}
+    height={tamanho}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+    {...props}
+  >
+    <path d="M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="8.5" cy="7" r="4" />
+    <line x1="19" y1="8" x2="19" y2="14" />
+    <line x1="22" y1="11" x2="16" y2="11" />
+  </svg>
+);
+
+/**
+ * Ícone de Balão de Fala (Comentários).
+ */
+export const IconeComentario: React.FC<IconeProps> = ({
+  tamanho = 18,
+  className,
+  ...props
+}) => (
+  <svg
+    width={tamanho}
+    height={tamanho}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+    {...props}
+  >
+    <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.9-.9L3 20.5l1.5-4.6A8.1 8.1 0 0 1 3 11.5a8.6 8.6 0 0 1 9-8.5 8.6 8.6 0 0 1 9 8.5z" />
+  </svg>
+);
