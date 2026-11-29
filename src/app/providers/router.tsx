@@ -8,6 +8,7 @@ import {
   PaginaLogin,
   PaginaCadastro,
   PaginaPerfil,
+  PaginaPerfilPublico,
   PaginaJogo,
   PaginaAvaliacao,
   PaginaReview,
@@ -59,6 +60,7 @@ export const AppRouter: React.FC = () => {
       <Routes>
         <Route element={<LayoutVitrine />}>
           <Route path={ROTAS.INICIO} element={<HomePage />} />
+          <Route path={ROTAS.PERFIL_USUARIO} element={<PaginaPerfilPublico />} />
           <Route element={<RotaPrivada />}>
             <Route path={ROTAS.PERFIL} element={<PaginaPerfil />} />
             <Route path={ROTAS.JOGO} element={<PaginaJogo />} />

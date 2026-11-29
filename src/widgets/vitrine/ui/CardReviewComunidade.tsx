@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ReviewComunidade } from '@entities/index';
-import { rotaJogo, rotaReview } from '@shared/config';
-import { cn, usePerfilCustomizado } from '@shared/lib';
+import { ROTAS, rotaJogo, rotaPerfilUsuario, rotaReview } from '@shared/config';
+import {
+  cn,
+  obterDadosCustomizadosDeAutor,
+  usePerfilCustomizado,
+} from '@shared/lib';
 import { IconeChamaNota } from '@shared/ui';
 import { CapaJogoEstilizada } from './CapaJogoEstilizada';
 import { MenuOpcoesPost } from './MenuOpcoesPost';
@@ -29,13 +33,27 @@ export const CardReviewComunidade: React.FC<CardReviewComunidadeProps> = ({
   const [spoilerRevelado, setSpoilerRevelado] = useState(false);
   const [erroAvatar, setErroAvatar] = useState(false);
   const perfilCustomizado = usePerfilCustomizado();
+  const customOutroAutor = review.doUsuarioAtual
+    ? null
+    : obterDadosCustomizadosDeAutor(
+        review.autorId,
+        review.autorHandle,
+        review.autorNome
+      );
 
   const fotoAutor =
-    (review.doUsuarioAtual ? perfilCustomizado.fotoPerfil : undefined) ||
-    review.autorFotoPerfil;
+    (review.doUsuarioAtual
+      ? perfilCustomizado.fotoPerfil
+      : customOutroAutor?.fotoPerfil) || review.autorFotoPerfil;
   const nomeAutor =
-    (review.doUsuarioAtual ? perfilCustomizado.nome : undefined) ||
-    review.autorNome;
+    (review.doUsuarioAtual
+      ? perfilCustomizado.nome
+      : customOutroAutor?.nome) || review.autorNome;
+  const destinoPerfilAutor = review.doUsuarioAtual
+    ? ROTAS.PERFIL
+    : rotaPerfilUsuario(
+        review.autorId ?? review.autorHandle ?? review.autorNome
+      );
 
   useEffect(() => {
     setErroAvatar(false);
@@ -84,13 +102,17 @@ export const CardReviewComunidade: React.FC<CardReviewComunidadeProps> = ({
         <div>
           {/* Cabeçalho autor + nota + menu de 3 pontinhos */}
           <div className="flex items-center justify-between gap-2 mb-1.5">
-            <div className="flex items-center gap-2 min-w-0">
+            <Link
+              to={destinoPerfilAutor}
+              aria-label={`Ver perfil de ${nomeAutor}`}
+              className="group/autor flex items-center gap-2 min-w-0"
+            >
               {fotoAutor && !erroAvatar ? (
                 <img
                   src={fotoAutor}
                   alt={`Avatar de ${nomeAutor}`}
                   onError={() => setErroAvatar(true)}
-                  className="h-7 w-7 shrink-0 rounded-full object-cover ring-1 ring-fire-500/50 shadow-sm"
+                  className="h-7 w-7 shrink-0 rounded-full object-cover ring-1 ring-fire-500/50 group-hover/autor:ring-ember-400 transition-all shadow-sm"
                 />
               ) : (
                 <div className="h-7 w-7 shrink-0 rounded-full bg-linear-to-br from-fire-500 to-ember-500 text-[10px] font-bold text-white flex items-center justify-center shadow-sm">
@@ -99,18 +121,20 @@ export const CardReviewComunidade: React.FC<CardReviewComunidadeProps> = ({
               )}
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <p className="text-xs font-semibold text-white truncate">{nomeAutor}</p>
+                  <p className="text-xs font-semibold text-white group-hover/autor:text-ember-300 transition-colors truncate">
+                    {nomeAutor}
+                  </p>
                   {review.doUsuarioAtual && (
                     <span className="rounded bg-fire-500/20 border border-fire-500/40 px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider text-ember-300">
                       Você
                     </span>
                   )}
                 </div>
-                <p className="text-[10px] text-night-400 truncate">
+                <p className="text-[10px] text-night-400 group-hover/autor:text-night-300 transition-colors truncate">
                   {review.autorHandle} · {review.tempoAtras}
                 </p>
               </div>
-            </div>
+            </Link>
 
             <div className="shrink-0 flex items-center gap-1.5">
               <span className="inline-flex items-center gap-1 rounded-md bg-night-900/90 border border-ember-400/25 px-2 py-0.5 text-[11px] font-bold text-ember-400">

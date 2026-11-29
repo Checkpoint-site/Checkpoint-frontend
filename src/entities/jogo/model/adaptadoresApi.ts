@@ -7,7 +7,11 @@ import type {
   RegistroJogoUsuarioBackendDto,
   VitrineHomeBackendDto,
 } from '@shared/api';
-import { decodificarPayloadToken, lerDadosCustomizadosPerfil } from '@shared/lib';
+import {
+  decodificarPayloadToken,
+  lerDadosCustomizadosPerfil,
+  obterDadosCustomizadosDeAutor,
+} from '@shared/lib';
 import {
   TODOS_OS_JOGOS_MOCK,
   type FaixaDistribuicaoNota,
@@ -372,17 +376,22 @@ export const adaptarPostBackend = (dto: PostBackendDto): ReviewComunidade => {
     dto.idUsuario,
     dto.doUsuarioAtual
   );
-  const fotoCustomizada = ehDoUsuarioAtual
-    ? lerDadosCustomizadosPerfil().fotoPerfil
-    : undefined;
+  const customAutor = ehDoUsuarioAtual
+    ? lerDadosCustomizadosPerfil()
+    : obterDadosCustomizadosDeAutor(
+        dto.idUsuario,
+        dto.autorHandle,
+        dto.autorNome
+      );
 
   return {
     id: String(dto.idPost),
     idPostBackend: dto.idPost,
-    autorNome: dto.autorNome,
+    autorId: dto.idUsuario,
+    autorNome: customAutor.nome || dto.autorNome,
     autorHandle: dto.autorHandle,
     autorIniciais: dto.autorIniciais,
-    autorFotoPerfil: fotoCustomizada || dto.autorFotoPerfil || undefined,
+    autorFotoPerfil: customAutor.fotoPerfil || dto.autorFotoPerfil || undefined,
     jogoId,
     steamAppId: dto.steamAppId,
     jogoTitulo: dto.jogoTitulo,
@@ -411,18 +420,23 @@ export const adaptarComentarioBackend = (
     dto.idUsuario,
     dto.doUsuarioAtual
   );
-  const fotoCustomizada = ehDoUsuarioAtual
-    ? lerDadosCustomizadosPerfil().fotoPerfil
-    : undefined;
+  const customAutor = ehDoUsuarioAtual
+    ? lerDadosCustomizadosPerfil()
+    : obterDadosCustomizadosDeAutor(
+        dto.idUsuario,
+        dto.autorHandle,
+        dto.autorNome
+      );
 
   return {
     id: String(dto.idComentario),
     idComentarioBackend: dto.idComentario,
     reviewId: String(dto.idPost),
-    autorNome: dto.autorNome,
+    autorId: dto.idUsuario,
+    autorNome: customAutor.nome || dto.autorNome,
     autorHandle: dto.autorHandle,
     autorIniciais: dto.autorIniciais,
-    autorFotoPerfil: fotoCustomizada || dto.autorFotoPerfil || undefined,
+    autorFotoPerfil: customAutor.fotoPerfil || dto.autorFotoPerfil || undefined,
     texto: dto.texto,
     curtidas: dto.curtidas,
     curtidaPeloUsuario: dto.curtidaPeloUsuario,

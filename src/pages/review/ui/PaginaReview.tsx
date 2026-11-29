@@ -11,8 +11,18 @@ import {
   type ReviewComunidade,
 } from '@entities/index';
 import { postsApi } from '@shared/api';
-import { ROTAS, rotaAvaliarJogo, rotaJogo, rotaReview } from '@shared/config';
-import { cn, usePerfilCustomizado } from '@shared/lib';
+import {
+  ROTAS,
+  rotaAvaliarJogo,
+  rotaJogo,
+  rotaPerfilUsuario,
+  rotaReview,
+} from '@shared/config';
+import {
+  cn,
+  obterDadosCustomizadosDeAutor,
+  usePerfilCustomizado,
+} from '@shared/lib';
 import { Botao, IconeChamaNota } from '@shared/ui';
 import { CapaJogoEstilizada, MenuOpcoesPost } from '@widgets/index';
 
@@ -22,12 +32,26 @@ const ItemComentario: React.FC<{ comentario: ComentarioReview }> = ({ comentario
   const perfilCustomizado = usePerfilCustomizado();
   const mostrarBlur = Boolean(comentario.contemSpoiler) && !spoilerRevelado;
 
+  const customOutro = comentario.doUsuarioAtual
+    ? null
+    : obterDadosCustomizadosDeAutor(
+        comentario.autorId,
+        comentario.autorHandle,
+        comentario.autorNome
+      );
   const fotoAutor =
-    (comentario.doUsuarioAtual ? perfilCustomizado.fotoPerfil : undefined) ||
-    comentario.autorFotoPerfil;
+    (comentario.doUsuarioAtual
+      ? perfilCustomizado.fotoPerfil
+      : customOutro?.fotoPerfil) || comentario.autorFotoPerfil;
   const nomeAutor =
-    (comentario.doUsuarioAtual ? perfilCustomizado.nome : undefined) ||
-    comentario.autorNome;
+    (comentario.doUsuarioAtual
+      ? perfilCustomizado.nome
+      : customOutro?.nome) || comentario.autorNome;
+  const destinoPerfilAutor = comentario.doUsuarioAtual
+    ? ROTAS.PERFIL
+    : rotaPerfilUsuario(
+        comentario.autorId ?? comentario.autorHandle ?? comentario.autorNome
+      );
 
   useEffect(() => {
     setErroAvatar(false);
@@ -36,13 +60,16 @@ const ItemComentario: React.FC<{ comentario: ComentarioReview }> = ({ comentario
   return (
     <article className="rounded-2xl border border-night-700/80 bg-night-800/65 p-4 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <Link
+          to={destinoPerfilAutor}
+          className="group/autor flex items-center gap-2.5 min-w-0"
+        >
           {fotoAutor && !erroAvatar ? (
             <img
               src={fotoAutor}
               alt={`Avatar de ${nomeAutor}`}
               onError={() => setErroAvatar(true)}
-              className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-fire-500/50"
+              className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-fire-500/50 group-hover/autor:ring-ember-400 transition-all"
             />
           ) : (
             <div className="h-8 w-8 shrink-0 rounded-full bg-linear-to-br from-fire-600 to-ember-500 text-[11px] font-bold text-white flex items-center justify-center">
@@ -51,7 +78,9 @@ const ItemComentario: React.FC<{ comentario: ComentarioReview }> = ({ comentario
           )}
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <p className="text-xs font-bold text-white truncate">{nomeAutor}</p>
+              <p className="text-xs font-bold text-white group-hover/autor:text-ember-300 transition-colors truncate">
+                {nomeAutor}
+              </p>
               {comentario.doUsuarioAtual && (
                 <span className="rounded bg-fire-500/20 border border-fire-500/40 px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider text-ember-300">
                   Você
@@ -62,7 +91,7 @@ const ItemComentario: React.FC<{ comentario: ComentarioReview }> = ({ comentario
               {comentario.autorHandle} · {comentario.tempoAtras}
             </p>
           </div>
-        </div>
+        </Link>
 
         {comentario.contemSpoiler && (
           <span className="rounded-full border border-ember-400/30 bg-ember-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-ember-300">
@@ -302,33 +331,74 @@ export const PaginaReview: React.FC = () => {
             <article className="rounded-3xl border border-night-700/90 bg-night-900/90 backdrop-blur-md p-6 sm:p-8 shadow-2xl shadow-black/45 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  {((review.doUsuarioAtual ? perfilCustomizado.fotoPerfil : undefined) ||
-                    review.autorFotoPerfil) ? (
-                    <img
-                      src={
-                        ((review.doUsuarioAtual
-                          ? perfilCustomizado.fotoPerfil
-                          : undefined) || review.autorFotoPerfil)!
-                      }
-                      alt={`Avatar de ${
-                        (review.doUsuarioAtual
-                          ? perfilCustomizado.nome
-                          : undefined) || review.autorNome
-                      }`}
-                      className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-fire-500/50 shadow"
-                    />
-                  ) : (
-                    <div className="h-11 w-11 rounded-full bg-linear-to-br from-fire-500 to-ember-500 text-sm font-bold text-white flex items-center justify-center shadow">
-                      {review.autorIniciais}
-                    </div>
-                  )}
+                  <Link
+                    to={
+                      review.doUsuarioAtual
+                        ? ROTAS.PERFIL
+                        : rotaPerfilUsuario(
+                            review.autorId ??
+                              review.autorHandle ??
+                              review.autorNome
+                          )
+                    }
+                    className="shrink-0"
+                  >
+                    {((review.doUsuarioAtual
+                      ? perfilCustomizado.fotoPerfil
+                      : obterDadosCustomizadosDeAutor(
+                          review.autorId,
+                          review.autorHandle,
+                          review.autorNome
+                        ).fotoPerfil) || review.autorFotoPerfil) ? (
+                      <img
+                        src={
+                          ((review.doUsuarioAtual
+                            ? perfilCustomizado.fotoPerfil
+                            : obterDadosCustomizadosDeAutor(
+                                review.autorId,
+                                review.autorHandle,
+                                review.autorNome
+                              ).fotoPerfil) || review.autorFotoPerfil)!
+                        }
+                        alt={`Avatar de ${
+                          (review.doUsuarioAtual
+                            ? perfilCustomizado.nome
+                            : obterDadosCustomizadosDeAutor(
+                                review.autorId,
+                                review.autorHandle,
+                                review.autorNome
+                              ).nome) || review.autorNome
+                        }`}
+                        className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-fire-500/50 hover:ring-ember-400 transition-all shadow"
+                      />
+                    ) : (
+                      <div className="h-11 w-11 rounded-full bg-linear-to-br from-fire-500 to-ember-500 text-sm font-bold text-white flex items-center justify-center shadow">
+                        {review.autorIniciais}
+                      </div>
+                    )}
+                  </Link>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h1 className="text-base sm:text-lg font-extrabold text-white">
+                      <Link
+                        to={
+                          review.doUsuarioAtual
+                            ? ROTAS.PERFIL
+                            : rotaPerfilUsuario(
+                                review.autorId ??
+                                  review.autorHandle ??
+                                  review.autorNome
+                              )
+                        }
+                        className="text-base sm:text-lg font-extrabold text-white hover:text-ember-300 transition-colors"
+                      >
                         {(review.doUsuarioAtual
                           ? perfilCustomizado.nome
-                          : undefined) || review.autorNome}
-                      </h1>
+                          : obterDadosCustomizadosDeAutor(
+                              review.autorId,
+                              review.autorHandle,
+                              review.autorNome
+                            ).nome) || review.autorNome}
+                      </Link>
                       {review.doUsuarioAtual && (
                         <span className="rounded bg-fire-500/20 border border-fire-500/40 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ember-300">
                           Você

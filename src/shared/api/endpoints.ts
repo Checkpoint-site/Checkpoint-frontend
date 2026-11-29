@@ -50,5 +50,8 @@ export const ENDPOINTS_API = {
   USUARIOS: {
     MEUS_SEGUIDORES: '/usuarios/me/seguidores',
     MEU_SEGUINDO: '/usuarios/me/seguindo',
+    PERFIL_PUBLICO: (identificador: string | number) =>
+      `/usuarios/${encodeURIComponent(String(identificador))}`,
+    SEGUIR: (idUsuario: number) => `/usuarios/${idUsuario}/seguir`,
   },
 } as const;

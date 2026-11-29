@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { limparBibliotecaLocal } from '@entities/index';
-import { PaginaPerfil } from '@pages/index';
+import { HomePage, PaginaPerfil, PaginaPerfilPublico } from '@pages/index';
 import { ROTAS } from '@shared/config';
 import { removerToken, salvarDadosCustomizadosPerfil, salvarToken } from '@shared/lib';
 
@@ -273,6 +273,118 @@ describe('PaginaPerfil — Dados reais sem templates fictícios', () => {
     );
     expect(
       screen.getByRole('heading', { name: /Pretende Jogar \(1\)/i })
+    ).toBeInTheDocument();
+  });
+
+  it('permite clicar no autor de uma review na Home com outra conta, abrir o perfil público e seguir o jogador', async () => {
+    const TOKEN_OUTRA_CONTA =
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5OSIsImVtYWlsIjoiY2FybGFAY2hlY2twb2ludC5nZyIsInVuaXF1ZV9uYW1lIjoiQ2FybGEifQ.assinatura';
+    salvarToken(TOKEN_OUTRA_CONTA);
+
+    const postDoBruno = {
+      idPost: 101,
+      idUsuario: 7,
+      autorNome: 'bruno',
+      autorHandle: '@bruno',
+      autorIniciais: 'BR',
+      idJogo: 12,
+      steamAppId: 367520,
+      jogoTitulo: 'Hollow Knight',
+      jogoAno: 2017,
+      jogoCapaUrl: 'https://steam/367520.jpg',
+      desenvolvedoraJogo: 'Team Cherry',
+      titulo: 'Hollow Knight',
+      nota: 5.0,
+      comentario: 'top',
+      status: 'zerado',
+      tags: ['História marcante'],
+      curtidas: 2,
+      totalComentarios: 0,
+      contemSpoiler: false,
+      curtidaPeloUsuario: false,
+      doUsuarioAtual: false,
+      tempoAtras: 'há 1 d',
+      dataCriacao: '2026-11-27T18:00:00Z',
+    };
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/vitrine/home')) {
+        return new Response(
+          JSON.stringify({
+            destaques: [
+              {
+                idJogo: 12,
+                steamAppId: 367520,
+                nome: 'Hollow Knight',
+                descricao: 'Aventura subterrânea em Hallownest.',
+                imagem: 'https://steam/367520.jpg',
+                desenvolvedora: 'Team Cherry',
+                publicadora: 'Team Cherry',
+                anoLancamento: 2017,
+                gratuito: false,
+                emBreve: false,
+                percentualDesconto: 0,
+                pontuacaoCuradoria: 95,
+                mediaFogueiras: 5.0,
+                totalAvaliacoes: 1,
+                generos: ['Indie'],
+              },
+            ],
+            generosDisponiveis: [{ slug: 'todos', nome: 'Todos' }],
+            secoes: [
+              {
+                id: 'reviews-comunidade',
+                titulo: 'Na Fogueira Agora',
+                subtitulo: 'O que a galera acabou de zerar e avaliar',
+                tipo: 'REVIEWS',
+                jogos: [],
+                reviews: [postDoBruno],
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url.includes('/posts')) {
+        return new Response(JSON.stringify([postDoBruno]), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({}), { status: 404 });
+    });
+
+    render(
+      <MemoryRouter initialEntries={[ROTAS.INICIO]}>
+        <Routes>
+          <Route path={ROTAS.INICIO} element={<HomePage />} />
+          <Route path={ROTAS.PERFIL_USUARIO} element={<PaginaPerfilPublico />} />
+          <Route path={ROTAS.PERFIL} element={<PaginaPerfil />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const linkAutor = await screen.findByRole('link', {
+      name: /Ver perfil de bruno/i,
+    });
+    fireEvent.click(linkAutor);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /bruno/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Editar Perfil/i })
+    ).not.toBeInTheDocument();
+
+    const botaoSeguir = screen.getByRole('button', { name: /Seguir/i });
+    fireEvent.click(botaoSeguir);
+
+    expect(
+      await screen.findByRole('button', { name: /Seguindo/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /1 seguidor/i })
     ).toBeInTheDocument();
   });
 });

@@ -10,7 +10,10 @@ import {
 
 interface CabecalhoPerfilProps {
   perfil: PerfilUsuario;
-  aoAbrirEdicao: () => void;
+  modoVisitante?: boolean;
+  seguindoUsuario?: boolean;
+  aoAbrirEdicao?: () => void;
+  aoAlternarSeguir?: () => void;
   aoAbrirConexoes?: (aba: AbaConexoesPerfil) => void;
   aoSelecionarSecao?: (
     secao: 'jogos' | 'diario' | 'avaliacoes' | 'pretendeJogar'
@@ -19,7 +22,10 @@ interface CabecalhoPerfilProps {
 
 export const CabecalhoPerfil: React.FC<CabecalhoPerfilProps> = ({
   perfil,
+  modoVisitante = false,
+  seguindoUsuario = false,
   aoAbrirEdicao,
+  aoAlternarSeguir,
   aoAbrirConexoes,
   aoSelecionarSecao,
 }) => {
@@ -29,7 +35,9 @@ export const CabecalhoPerfil: React.FC<CabecalhoPerfilProps> = ({
     .slice(0, 20) || 'viajante'}`;
 
   const anoAtual = new Date().getFullYear();
-  const capaDestaqueFundo = perfil.favoritos[0]?.imagemCapaUrl;
+  const capaDestaqueFundo =
+    perfil.favoritos[0]?.imagemCapaUrl ||
+    perfil.atividadeRecente[0]?.imagemCapaUrl;
   const possuiMedia =
     perfil.totalAvaliacoes > 0 && perfil.mediaFogueirasUsuario > 0;
 
@@ -51,13 +59,23 @@ export const CabecalhoPerfil: React.FC<CabecalhoPerfilProps> = ({
     {
       secao: 'avaliacoes',
       valor: perfil.totalAvaliacoes,
-      rotulo: perfil.totalAvaliacoes === 1 ? 'Avaliação Feita' : 'Avaliações Feitas',
+      rotulo:
+        perfil.totalAvaliacoes === 1 ? 'Avaliação Feita' : 'Avaliações Feitas',
     },
-    {
-      secao: 'pretendeJogar',
-      valor: perfil.totalPretendeJogar,
-      rotulo: 'Quero Jogar',
-    },
+    modoVisitante
+      ? {
+          secao: 'avaliacoes',
+          valor: perfil.totalReviews,
+          rotulo:
+            perfil.totalReviews === 1
+              ? 'Análise Publicada'
+              : 'Análises Publicadas',
+        }
+      : {
+          secao: 'pretendeJogar',
+          valor: perfil.totalPretendeJogar,
+          rotulo: 'Quero Jogar',
+        },
   ];
 
   return (
@@ -148,16 +166,32 @@ export const CabecalhoPerfil: React.FC<CabecalhoPerfilProps> = ({
           </div>
         </div>
 
-        {/* Botão de Ação isolado e alinhado no canto superior direito */}
+        {/* Botão de Ação isolado no canto superior direito: Editar Perfil (próprio) ou Seguir (visitante) */}
         <div className="flex justify-center sm:justify-end shrink-0">
-          <Botao
-            variante="contorno"
-            tamanho="pequeno"
-            onClick={aoAbrirEdicao}
-            className="text-xs font-semibold border-night-600/90 bg-night-950/60 text-night-200 hover:text-white hover:border-fire-500/50 px-3.5 py-2"
-          >
-            Editar Perfil
-          </Botao>
+          {modoVisitante ? (
+            <Botao
+              variante={seguindoUsuario ? 'contorno' : 'primario'}
+              tamanho="pequeno"
+              onClick={aoAlternarSeguir}
+              className={
+                seguindoUsuario
+                  ? 'text-xs font-bold border-ember-400/60 bg-fire-500/15 text-ember-300 hover:border-red-400/60 hover:text-red-300 px-4 py-2'
+                  : 'text-xs font-bold px-4 py-2'
+              }
+            >
+              <IconeSeguidores tamanho={14} />
+              <span>{seguindoUsuario ? '✓ Seguindo' : 'Seguir'}</span>
+            </Botao>
+          ) : (
+            <Botao
+              variante="contorno"
+              tamanho="pequeno"
+              onClick={aoAbrirEdicao}
+              className="text-xs font-semibold border-night-600/90 bg-night-950/60 text-night-200 hover:text-white hover:border-fire-500/50 px-3.5 py-2"
+            >
+              Editar Perfil
+            </Botao>
+          )}
         </div>
       </div>
 
@@ -166,9 +200,9 @@ export const CabecalhoPerfil: React.FC<CabecalhoPerfilProps> = ({
         aria-label="Resumo da jornada"
         className="relative z-10 mt-6 pt-5 border-t border-night-800/90 grid grid-cols-2 sm:grid-cols-5 gap-y-4 sm:gap-y-0 sm:divide-x sm:divide-night-800/90"
       >
-        {itensEstatisticas.map((item) => (
+        {itensEstatisticas.map((item, indice) => (
           <button
-            key={item.secao}
+            key={`${item.secao}-${indice}`}
             type="button"
             onClick={() => aoSelecionarSecao?.(item.secao)}
             className="group flex flex-col items-center sm:items-start sm:px-5 first:sm:pl-0 text-center sm:text-left cursor-pointer"
@@ -182,11 +216,15 @@ export const CabecalhoPerfil: React.FC<CabecalhoPerfilProps> = ({
           </button>
         ))}
 
-        {/* 5ª Coluna: Média das notas dadas pelo jogador */}
+        {/* 5ª Coluna: Média das notas dadas */}
         <button
           type="button"
           onClick={() => aoSelecionarSecao?.('avaliacoes')}
-          title="Média aritmética das notas que você deu aos jogos"
+          title={
+            modoVisitante
+              ? `Média aritmética das notas dadas por ${perfil.nome}`
+              : 'Média aritmética das notas que você deu aos jogos'
+          }
           className="col-span-2 sm:col-span-1 group flex flex-col items-center sm:items-start sm:pl-5 pt-3 sm:pt-0 border-t sm:border-t-0 border-night-800/70 text-center sm:text-left cursor-pointer"
         >
           <span className="inline-flex items-center gap-1.5 text-xl sm:text-2xl font-black tabular-nums tracking-tight text-ember-300 group-hover:text-ember-200 transition-colors">

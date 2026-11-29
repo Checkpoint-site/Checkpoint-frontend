@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { rotaPerfilUsuario } from '@shared/config';
 import {
   IconeFechar,
   IconePerfil,
@@ -137,9 +139,13 @@ export const ModalConexoesPerfil: React.FC<ModalConexoesPerfilProps> = ({
                   .slice(0, 18)}`;
 
               return (
-                <div
-                  key={`${aba}-${usuario.id}`}
-                  className="flex items-center gap-3 rounded-xl border border-night-800 bg-night-900/65 p-3"
+                <Link
+                  key={`${aba}-${usuario.id}-${handleExibido}`}
+                  to={rotaPerfilUsuario(
+                    usuario.id || usuario.handle || usuario.nome
+                  )}
+                  onClick={aoFechar}
+                  className="flex items-center gap-3 rounded-xl border border-night-800 bg-night-900/65 hover:border-fire-500/45 hover:bg-night-800/85 p-3 transition-colors"
                 >
                   <img
                     src={usuario.fotoPerfil || URL_AVATAR_ANONIMO}
@@ -154,7 +160,7 @@ export const ModalConexoesPerfil: React.FC<ModalConexoesPerfilProps> = ({
                       {handleExibido}
                     </p>
                   </div>
-                </div>
+                </Link>
               );
             })
           )}
