@@ -97,6 +97,32 @@ describe('PaginaPerfil — Dados reais sem templates fictícios', () => {
       screen.getByRole('dialog', { name: /Conexões do perfil/i })
     ).toBeInTheDocument();
     expect(screen.getByText(/Nenhum seguidor ainda/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Fechar conexões/i }));
+
+    // Upload binário da foto de perfil no modal de edição
+    fireEvent.click(screen.getByRole('button', { name: /Editar Perfil/i }));
+    expect(screen.queryByText(/URL da Foto de Perfil/i)).not.toBeInTheDocument();
+
+    const inputArquivo = screen.getByLabelText(
+      /Selecionar arquivo de foto de perfil/i
+    );
+    const arquivoFoto = new File(
+      [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])],
+      'avatar-fogueira.png',
+      { type: 'image/png' }
+    );
+    fireEvent.change(inputArquivo, { target: { files: [arquivoFoto] } });
+
+    expect(
+      await screen.findByText(/Arquivo carregado: avatar-fogueira\.png/i)
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Salvar Alterações/i }));
+
+    const avatarAtualizado = screen.getByAltText('Bruno Diniz');
+    expect(avatarAtualizado.getAttribute('src')).toMatch(
+      /^data:image\/png;base64,/
+    );
   });
 
   it('hidrata histograma, favoritos, fila e análise publicada com os dados reais de /diario/me e /estantes/me', async () => {
