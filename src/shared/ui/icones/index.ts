@@ -23,5 +23,8 @@ export {
   IconeRelogio,
   IconeAlerta,
   IconeSeguidores,
+  IconeCoracao,
+  IconeSeguirUsuario,
+  IconeComentario,
   type IconeProps,
 } from './Icones';

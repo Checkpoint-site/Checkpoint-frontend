@@ -14,8 +14,11 @@ import {
   IconeAlerta,
   IconeChamaNota,
   IconeCheckCirculo,
+  IconeComentario,
+  IconeCoracao,
   IconeEscudo,
   IconeLixeira,
+  IconeSeguirUsuario,
   IconeSino,
 } from '@shared/ui';
 
@@ -23,7 +26,7 @@ export interface BotaoNotificacoesProps {
   aoAbrir?: () => void;
 }
 
-type AbaNotificacoes = 'todas' | 'nao_lidas' | 'promocoes';
+type AbaNotificacoes = 'atividades' | 'promocoes';
 
 const INTERVALO_ATUALIZACAO_MS = 45_000;
 
@@ -44,8 +47,18 @@ function renderizarIconeNotificacao(tipo: TipoNotificacaoBackend): {
     case 'CurtidaPost':
     case 'CurtidaComentario':
       return {
-        icone: <IconeChamaNota tamanho={16} />,
+        icone: <IconeCoracao tamanho={16} />,
+        classeContainer: 'border-rose-500/35 bg-rose-500/15 text-rose-400',
+      };
+    case 'ComentarioPost':
+      return {
+        icone: <IconeComentario tamanho={16} />,
         classeContainer: 'border-fire-500/35 bg-fire-500/15 text-ember-400',
+      };
+    case 'NovoSeguidor':
+      return {
+        icone: <IconeSeguirUsuario tamanho={16} />,
+        classeContainer: 'border-sky-500/35 bg-sky-500/15 text-sky-400',
       };
     case 'SolicitacaoModeradorAprovada':
       return {
@@ -78,7 +91,7 @@ export const BotaoNotificacoes: React.FC<BotaoNotificacoesProps> = ({
 }) => {
   const navegar = useNavigate();
   const [aberto, setAberto] = useState(false);
-  const [abaAtiva, setAbaAtiva] = useState<AbaNotificacoes>('todas');
+  const [abaAtiva, setAbaAtiva] = useState<AbaNotificacoes>('atividades');
 
   const [totalNaoLidas, setTotalNaoLidas] = useState(0);
   const [itens, setItens] = useState<NotificacaoBackendDto[]>([]);
@@ -241,8 +254,6 @@ export const BotaoNotificacoes: React.FC<BotaoNotificacoesProps> = ({
     }
   };
 
-  const itensFiltrados =
-    abaAtiva === 'nao_lidas' ? itens.filter((item) => !item.lida) : itens;
   const textoBadge = totalNaoLidas > 9 ? '9+' : String(totalNaoLidas);
 
   return (
@@ -283,21 +294,7 @@ export const BotaoNotificacoes: React.FC<BotaoNotificacoesProps> = ({
         >
           {/* Cabeçalho */}
           <div className="flex items-center justify-between gap-2 border-b border-night-800 pb-3">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-white">Notificações</h3>
-              <span
-                className={cn(
-                  'rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider',
-                  totalNaoLidas > 0
-                    ? 'border-fire-500/40 bg-fire-500/15 text-ember-300'
-                    : 'border-ember-400/25 bg-fire-500/10 text-ember-400'
-                )}
-              >
-                {totalNaoLidas > 0
-                  ? `${totalNaoLidas} ${totalNaoLidas === 1 ? 'nova' : 'novas'}`
-                  : 'Em dia'}
-              </span>
-            </div>
+            <h3 className="text-sm font-bold text-white">Notificações</h3>
 
             {totalNaoLidas > 0 && (
               <button
@@ -315,15 +312,14 @@ export const BotaoNotificacoes: React.FC<BotaoNotificacoesProps> = ({
           <div
             role="tablist"
             aria-label="Filtrar notificações"
-            className="grid grid-cols-3 gap-1 rounded-xl border border-night-800 bg-night-950/80 p-1"
+            className="grid grid-cols-2 gap-1 rounded-xl border border-night-800 bg-night-950/80 p-1"
           >
             {(
               [
-                { id: 'todas', rotulo: 'Todas' },
                 {
-                  id: 'nao_lidas',
+                  id: 'atividades',
                   rotulo:
-                    totalNaoLidas > 0 ? `Não lidas (${totalNaoLidas})` : 'Não lidas',
+                    totalNaoLidas > 0 ? `Atividades (${totalNaoLidas})` : 'Atividades',
                 },
                 {
                   id: 'promocoes',
@@ -388,16 +384,16 @@ export const BotaoNotificacoes: React.FC<BotaoNotificacoesProps> = ({
             </div>
           )}
 
-          {/* Lista de Notificações Sociais (Todas / Não lidas) */}
+          {/* Lista única de notificações sociais: não lidas se destacam pelo fundo */}
           {!erro && (!carregando || carregadoUmaVez) && abaAtiva !== 'promocoes' && (
             <>
-              {itensFiltrados.length === 0 ? (
+              {itens.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-7 text-center space-y-2.5">
                   <div className="flex h-12 w-12 items-center justify-center rounded-full border border-night-700/80 bg-night-800/80 text-ember-400/80">
                     <IconeSino tamanho={22} />
                   </div>
                   <p className="text-xs font-medium text-night-200">
-                    Nenhuma notificação nova
+                    Nenhuma notificação por aqui
                   </p>
                   <p className="text-xs leading-relaxed text-night-400 max-w-64">
                     Tudo tranquilo ao redor da fogueira. Novas atividades e alertas
@@ -409,7 +405,7 @@ export const BotaoNotificacoes: React.FC<BotaoNotificacoesProps> = ({
                   aria-label="Lista de notificações"
                   className="max-h-80 overflow-y-auto space-y-2 pr-0.5"
                 >
-                  {itensFiltrados.map((item) => {
+                  {itens.map((item) => {
                     const visual = renderizarIconeNotificacao(item.tipo);
                     return (
                       <li key={item.idNotificacao}>
@@ -417,8 +413,8 @@ export const BotaoNotificacoes: React.FC<BotaoNotificacoesProps> = ({
                           className={cn(
                             'group relative flex items-start gap-2.5 rounded-xl border p-3 transition-all',
                             item.lida
-                              ? 'border-night-800/90 bg-night-950/55 hover:border-night-700 hover:bg-night-800/60'
-                              : 'border-fire-500/30 bg-fire-500/8 hover:border-fire-500/50 hover:bg-fire-500/12'
+                              ? 'border-night-800/70 bg-night-950/40 opacity-80 hover:border-night-700 hover:bg-night-800/50 hover:opacity-100'
+                              : 'border-fire-500/40 bg-fire-500/12 hover:border-fire-500/60 hover:bg-fire-500/18'
                           )}
                         >
                           <button
