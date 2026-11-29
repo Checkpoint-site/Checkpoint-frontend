@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { limparBibliotecaLocal } from '@entities/index';
 import { PaginaPerfil } from '@pages/index';
 import { ROTAS } from '@shared/config';
-import { removerToken, salvarToken } from '@shared/lib';
+import { removerToken, salvarDadosCustomizadosPerfil, salvarToken } from '@shared/lib';
 
 const TOKEN_PERFIL =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI3IiwiZW1haWwiOiJicmlub0BjaGVja3BvaW50LmdnIiwidW5pcXVlX25hbWUiOiJCcnVubyBEaW5peiJ9.assinatura';
@@ -127,6 +127,9 @@ describe('PaginaPerfil — Dados reais sem templates fictícios', () => {
 
   it('hidrata histograma, favoritos, fila e análise publicada com os dados reais de /diario/me e /estantes/me', async () => {
     salvarToken(TOKEN_PERFIL);
+    salvarDadosCustomizadosPerfil({
+      fotoPerfil: 'data:image/png;base64,aGVsbG8=',
+    });
 
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
@@ -256,6 +259,9 @@ describe('PaginaPerfil — Dados reais sem templates fictícios', () => {
         .getAttribute('src')
     ).toContain('library_600x900_2x.jpg');
     expect(screen.getByText(/Design de fases impecável/i)).toBeInTheDocument();
+    expect(
+      screen.getByAltText(/Avatar de Bruno Diniz/i).getAttribute('src')
+    ).toBe('data:image/png;base64,aGVsbG8=');
     expect(screen.getAllByText(/Celeste/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/-75% na Steam/i)).toBeInTheDocument();
 

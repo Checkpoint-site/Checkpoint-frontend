@@ -3,6 +3,7 @@ import { diarioApi, estantesApi, postsApi } from '@shared/api';
 import {
   EVENTO_MUDANCA_AUTENTICACAO,
   decodificarPayloadToken,
+  lerDadosCustomizadosPerfil,
   possuiToken,
 } from '@shared/lib';
 import {
@@ -125,7 +126,9 @@ export interface DadosSalvarAvaliacao {
 
 const obterAutorAtual = () => {
   const payload = decodificarPayloadToken();
+  const customizado = lerDadosCustomizadosPerfil();
   const nomeBruto =
+    customizado.nome?.trim() ||
     payload?.unique_name?.trim() ||
     payload?.email?.split('@')[0]?.trim() ||
     'Viajante da Fogueira';
@@ -136,7 +139,12 @@ const obterAutorAtual = () => {
       : nomeBruto.slice(0, 2).toUpperCase();
   const handle = `@${nomeBruto.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 16) || 'fogueira'}`;
 
-  return { nome: nomeBruto, handle, iniciais };
+  return {
+    nome: nomeBruto,
+    handle,
+    iniciais,
+    fotoPerfil: customizado.fotoPerfil ?? undefined,
+  };
 };
 
 export const sincronizarBibliotecaComBackend = async (): Promise<void> => {
@@ -408,6 +416,7 @@ export const useBibliotecaFogueira = () => {
             autorNome: autor.nome,
             autorHandle: autor.handle,
             autorIniciais: autor.iniciais,
+            autorFotoPerfil: autor.fotoPerfil,
             jogoId: jogo.id,
             steamAppId: novoRegistro.steamAppId,
             jogoTitulo: jogo.titulo,
@@ -596,6 +605,7 @@ export const useBibliotecaFogueira = () => {
         autorNome: autor.nome,
         autorHandle: autor.handle,
         autorIniciais: autor.iniciais,
+        autorFotoPerfil: autor.fotoPerfil,
         texto: limpo,
         tempoAtras: 'agora mesmo',
         contemSpoiler,

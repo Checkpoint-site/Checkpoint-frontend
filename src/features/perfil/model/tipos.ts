@@ -45,11 +45,7 @@ export interface EstantesUsuario {
   pretendeJogar: EstantePretendeJogar;
 }
 
-export interface DadosCustomizadosPerfil {
-  nome?: string;
-  fotoPerfil?: string | null;
-  biografiaGamer?: string;
-}
+export type { DadosCustomizadosPerfil } from '@shared/lib';
 
 export interface UsuarioResumoConexao {
   id: number;

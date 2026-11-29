@@ -9,74 +9,28 @@ import {
   ENDPOINTS_API,
   type BibliotecaUsuarioBackendDto,
 } from '@shared/api';
-import { decodificarPayloadToken } from '@shared/lib';
+import {
+  EVENTO_PERFIL_ATUALIZADO,
+  decodificarPayloadToken,
+  lerDadosCustomizadosPerfil,
+  salvarDadosCustomizadosPerfil,
+  usePerfilCustomizado,
+  type DadosCustomizadosPerfil,
+} from '@shared/lib';
 import type {
-  DadosCustomizadosPerfil,
   EstantesUsuario,
   JogoResumoPerfil,
   PerfilUsuario,
   UsuarioResumoConexao,
 } from '../model/tipos';
 
-export const EVENTO_PERFIL_ATUALIZADO = 'checkpoint:perfil-atualizado';
-const PREFIXO_STORAGE_PERFIL = '@checkpoint:perfil_custom_v1:';
-
-function obterChaveStoragePerfil(): string {
-  const payload = decodificarPayloadToken();
-  const identificador =
-    payload?.sub || payload?.nameid || payload?.email || 'anonimo';
-  return `${PREFIXO_STORAGE_PERFIL}${identificador}`;
-}
-
-const memoriaPerfilFallback = new Map<string, string>();
-
-function possuiLocalStorageReal(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    Boolean(window.localStorage) &&
-    typeof window.localStorage.getItem === 'function'
-  );
-}
-
-export function lerDadosCustomizadosPerfil(): DadosCustomizadosPerfil {
-  try {
-    const chave = obterChaveStoragePerfil();
-    const bruto = possuiLocalStorageReal()
-      ? window.localStorage.getItem(chave)
-      : (memoriaPerfilFallback.get(chave) ?? null);
-    if (!bruto) return {};
-    return JSON.parse(bruto) as DadosCustomizadosPerfil;
-  } catch {
-    return {};
-  }
-}
-
-export function salvarDadosCustomizadosPerfil(
-  dados: DadosCustomizadosPerfil
-): DadosCustomizadosPerfil {
-  const atual = lerDadosCustomizadosPerfil();
-  const proximo: DadosCustomizadosPerfil = {
-    ...atual,
-    ...dados,
-  };
-
-  try {
-    const chave = obterChaveStoragePerfil();
-    const serializado = JSON.stringify(proximo);
-    if (possuiLocalStorageReal()) {
-      window.localStorage.setItem(chave, serializado);
-    } else {
-      memoriaPerfilFallback.set(chave, serializado);
-    }
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent(EVENTO_PERFIL_ATUALIZADO));
-    }
-  } catch {
-    // Ignora falhas de armazenamento local
-  }
-
-  return proximo;
-}
+export {
+  EVENTO_PERFIL_ATUALIZADO,
+  lerDadosCustomizadosPerfil,
+  salvarDadosCustomizadosPerfil,
+  usePerfilCustomizado,
+  type DadosCustomizadosPerfil,
+};
 
 export function formatarDataCurtaAtividade(isoOuTexto?: string): string {
   if (!isoOuTexto) return '';

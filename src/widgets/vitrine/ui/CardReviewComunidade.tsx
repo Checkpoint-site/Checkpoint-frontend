@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ReviewComunidade } from '@entities/index';
 import { rotaJogo, rotaReview } from '@shared/config';
-import { cn } from '@shared/lib';
+import { cn, usePerfilCustomizado } from '@shared/lib';
 import { IconeChamaNota } from '@shared/ui';
 import { CapaJogoEstilizada } from './CapaJogoEstilizada';
 import { MenuOpcoesPost } from './MenuOpcoesPost';
@@ -27,6 +27,19 @@ export const CardReviewComunidade: React.FC<CardReviewComunidadeProps> = ({
   totalComentarios,
 }) => {
   const [spoilerRevelado, setSpoilerRevelado] = useState(false);
+  const [erroAvatar, setErroAvatar] = useState(false);
+  const perfilCustomizado = usePerfilCustomizado();
+
+  const fotoAutor =
+    (review.doUsuarioAtual ? perfilCustomizado.fotoPerfil : undefined) ||
+    review.autorFotoPerfil;
+  const nomeAutor =
+    (review.doUsuarioAtual ? perfilCustomizado.nome : undefined) ||
+    review.autorNome;
+
+  useEffect(() => {
+    setErroAvatar(false);
+  }, [fotoAutor]);
 
   const curtidasSemMinha = review.curtidaPeloUsuario
     ? Math.max(0, review.curtidas - 1)
@@ -72,12 +85,21 @@ export const CardReviewComunidade: React.FC<CardReviewComunidadeProps> = ({
           {/* Cabeçalho autor + nota + menu de 3 pontinhos */}
           <div className="flex items-center justify-between gap-2 mb-1.5">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="h-7 w-7 shrink-0 rounded-full bg-linear-to-br from-fire-500 to-ember-500 text-[10px] font-bold text-white flex items-center justify-center shadow-sm">
-                {review.autorIniciais}
-              </div>
+              {fotoAutor && !erroAvatar ? (
+                <img
+                  src={fotoAutor}
+                  alt={`Avatar de ${nomeAutor}`}
+                  onError={() => setErroAvatar(true)}
+                  className="h-7 w-7 shrink-0 rounded-full object-cover ring-1 ring-fire-500/50 shadow-sm"
+                />
+              ) : (
+                <div className="h-7 w-7 shrink-0 rounded-full bg-linear-to-br from-fire-500 to-ember-500 text-[10px] font-bold text-white flex items-center justify-center shadow-sm">
+                  {review.autorIniciais}
+                </div>
+              )}
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <p className="text-xs font-semibold text-white truncate">{review.autorNome}</p>
+                  <p className="text-xs font-semibold text-white truncate">{nomeAutor}</p>
                   {review.doUsuarioAtual && (
                     <span className="rounded bg-fire-500/20 border border-fire-500/40 px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider text-ember-300">
                       Você
