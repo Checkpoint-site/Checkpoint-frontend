@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   COMENTARIOS_INICIAIS_MOCK,
   REVIEWS_INICIAIS_MOCK,
@@ -133,6 +133,9 @@ const ItemComentario: React.FC<{ comentario: ComentarioReview }> = ({ comentario
 export const PaginaReview: React.FC = () => {
   const { id = '' } = useParams<{ id: string }>();
   const navegar = useNavigate();
+  const localizacao = useLocation();
+  const campoComentarioRef = useRef<HTMLTextAreaElement>(null);
+  const focoComentarioAplicadoRef = useRef(false);
   const perfilCustomizado = usePerfilCustomizado();
   const {
     reviewsUsuario,
@@ -241,6 +244,19 @@ export const PaginaReview: React.FC = () => {
         : todasReviewsLocais.filter((item) => item.id !== id).slice(0, 4);
     return base.filter((item) => !reviewsExcluidas[item.id]);
   }, [outrasReviewsRemotas, todasReviewsLocais, id, reviewsExcluidas]);
+
+  // Atalho "Comentar" dos cards: /review/:id#comentar abre a página com o campo já focado
+  useEffect(() => {
+    if (localizacao.hash !== '#comentar' || focoComentarioAplicadoRef.current) return;
+    const campo = campoComentarioRef.current;
+    if (!campo) return;
+
+    focoComentarioAplicadoRef.current = true;
+    if (typeof campo.scrollIntoView === 'function') {
+      campo.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+    campo.focus({ preventScroll: true });
+  });
 
   if (carregandoRemota && !review) {
     return (
@@ -527,6 +543,7 @@ export const PaginaReview: React.FC = () => {
 
               <form onSubmit={lidarComEnvioComentario} className="space-y-3">
                 <textarea
+                  ref={campoComentarioRef}
                   aria-label="Escreva um comentário"
                   rows={3}
                   maxLength={600}
