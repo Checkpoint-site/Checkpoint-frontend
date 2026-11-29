@@ -180,7 +180,10 @@ describe('Central de Notificações Sociais (BotaoNotificacoes)', () => {
     });
 
     const painel = screen.getByRole('dialog', { name: /Painel de notificações/i });
-    expect(within(painel).getByText(/Em dia/i)).toBeInTheDocument();
+    expect(within(painel).queryByText(/Em dia/i)).not.toBeInTheDocument();
+    expect(
+      within(painel).queryByRole('button', { name: /Marcar todas/i })
+    ).not.toBeInTheDocument();
     expect(screen.queryByTestId('badge-notificacoes')).not.toBeInTheDocument();
   });
 
