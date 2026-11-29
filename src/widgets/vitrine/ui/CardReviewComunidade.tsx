@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import type { ReviewComunidade } from '@entities/index';
 import { ROTAS, rotaJogo, rotaPerfilUsuario, rotaReview } from '@shared/config';
 import {
@@ -30,6 +30,7 @@ export const CardReviewComunidade: React.FC<CardReviewComunidadeProps> = ({
   larguraCompleta = false,
   totalComentarios,
 }) => {
+  const navegar = useNavigate();
   const [spoilerRevelado, setSpoilerRevelado] = useState(false);
   const [erroAvatar, setErroAvatar] = useState(false);
   const perfilCustomizado = usePerfilCustomizado();
@@ -65,11 +66,37 @@ export const CardReviewComunidade: React.FC<CardReviewComunidadeProps> = ({
   const totalCurtidas = curtidasSemMinha + (curtida ? 1 : 0);
   const mostrarBlurSpoiler = Boolean(review.contemSpoiler) && !spoilerRevelado;
   const podeExcluir = Boolean(review.doUsuarioAtual && aoExcluir);
+  const destinoReview = rotaReview(review.id);
+
+  // O card inteiro abre a review, exceto cliques em elementos interativos (curtir, autor, capa, menu...)
+  const lidarCliqueCard = (evento: React.MouseEvent<HTMLElement>) => {
+    const alvo = evento.target as HTMLElement;
+    if (alvo.closest('a, button, input, textarea, select, label, [role="menu"], [role="dialog"]')) {
+      return;
+    }
+    if (window.getSelection()?.toString()) {
+      return; // Usuário está selecionando texto, não navegando
+    }
+    navegar(destinoReview);
+  };
+
+  const lidarTeclaCard = (evento: React.KeyboardEvent<HTMLElement>) => {
+    if (evento.target !== evento.currentTarget) return;
+    if (evento.key === 'Enter' || evento.key === ' ') {
+      evento.preventDefault();
+      navegar(destinoReview);
+    }
+  };
 
   return (
     <article
+      role="link"
+      tabIndex={0}
+      aria-label={`Abrir review de ${nomeAutor} sobre ${review.jogoTitulo}`}
+      onClick={lidarCliqueCard}
+      onKeyDown={lidarTeclaCard}
       className={cn(
-        'rounded-2xl border border-night-700/80 bg-night-800/75 hover:border-fire-500/40 hover:bg-night-800 transition-all duration-200 p-4 flex gap-3.5 shadow-lg shadow-black/20 snap-start',
+        'cursor-pointer rounded-2xl border border-night-700/80 bg-night-800/75 hover:border-fire-500/40 hover:bg-night-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fire-500/60 transition-all duration-200 p-4 flex gap-3.5 shadow-lg shadow-black/20 snap-start',
         larguraCompleta ? 'w-full' : 'shrink-0 w-[310px] sm:w-[370px]'
       )}
     >
@@ -231,7 +258,7 @@ export const CardReviewComunidade: React.FC<CardReviewComunidadeProps> = ({
             </button>
 
             <Link
-              to={rotaReview(review.id)}
+              to={`${destinoReview}#comentar`}
               className="inline-flex items-center gap-1.5 rounded-full border border-night-700 bg-night-900/60 px-2.5 py-1 text-[11px] font-semibold text-night-300 hover:border-fire-500/40 hover:text-white transition-colors"
             >
               <svg
