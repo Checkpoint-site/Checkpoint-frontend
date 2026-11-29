@@ -64,72 +64,85 @@ export const CardJogo: React.FC<CardJogoProps> = ({
           <CapaJogoEstilizada jogo={jogo} />
         </Link>
 
-        {/* Selo discreto de nota no canto superior direito */}
-        {(() => {
-          const notaExibida =
-            typeof notaUsuario === 'number' && notaUsuario > 0
-              ? notaUsuario
-              : jogo.notaMedia > 0
-                ? jogo.notaMedia
-                : 0;
+        {/* Barra superior unificada (impede sobreposição entre ícones de status e selo de nota) */}
+        <div className="pointer-events-none absolute inset-x-2 top-2 z-20 flex items-start justify-between gap-1.5">
+          {/* Coluna vertical compacta de ícones de status à esquerda */}
+          {(jogado || queroJogar || favorito) ? (
+            <div className="flex flex-col gap-1 shrink-0">
+              {favorito && (
+                <span
+                  title="Favorito"
+                  className="flex h-5.5 w-5.5 items-center justify-center rounded-md bg-rose-500/90 text-[10px] font-bold text-white shadow backdrop-blur-xs"
+                >
+                  ♥
+                </span>
+              )}
+              {jogado && (
+                <span
+                  title="Jogado"
+                  className="flex h-5.5 w-5.5 items-center justify-center rounded-md bg-fire-500/90 text-[10px] font-bold text-white shadow backdrop-blur-xs"
+                >
+                  ✓
+                </span>
+              )}
+              {queroJogar && (
+                <span
+                  title="Na lista Quero Jogar"
+                  className="flex h-5.5 w-5.5 items-center justify-center rounded-md bg-night-950/90 border border-ember-400/55 text-ember-300 shadow backdrop-blur-xs"
+                >
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z" />
+                  </svg>
+                </span>
+              )}
+            </div>
+          ) : (
+            <span />
+          )}
 
-          if (notaExibida <= 0) {
+          {/* Selo discreto de nota no canto superior direito */}
+          {(() => {
+            const notaExibida =
+              typeof notaUsuario === 'number' && notaUsuario > 0
+                ? notaUsuario
+                : jogo.notaMedia > 0
+                  ? jogo.notaMedia
+                  : 0;
+
+            if (notaExibida <= 0) {
+              return (
+                <div className="ml-auto max-w-[calc(100%-1.85rem)] truncate rounded-md bg-night-950/85 backdrop-blur-md px-2 py-0.5 text-[10px] font-semibold text-night-300 border border-white/10">
+                  Ainda não avaliado
+                </div>
+              );
+            }
+
             return (
-              <div className="pointer-events-none absolute top-2.5 right-2.5 z-20 rounded-md bg-night-950/85 backdrop-blur-md px-2 py-0.5 text-[10px] font-semibold text-night-300 border border-white/10">
-                Ainda não avaliado
+              <div
+                className={cn(
+                  'ml-auto shrink-0 flex items-center gap-1 rounded-md backdrop-blur-md px-2 py-0.5 text-[11px] font-bold border',
+                  notaUsuario
+                    ? 'bg-fire-600/90 text-white border-ember-300/40 shadow'
+                    : 'bg-night-950/80 text-ember-400 border-white/10'
+                )}
+                title={
+                  notaUsuario
+                    ? `Sua nota: ${notaUsuario.toFixed(1)}`
+                    : `Média da comunidade: ${jogo.notaMedia.toFixed(1)}`
+                }
+              >
+                <IconeChamaNota tamanho={12} />
+                <span>{notaExibida.toFixed(1)}</span>
               </div>
             );
-          }
-
-          return (
-            <div
-              className={cn(
-                'pointer-events-none absolute top-2.5 right-2.5 z-20 flex items-center gap-1 rounded-md backdrop-blur-md px-2 py-0.5 text-[11px] font-bold border',
-                notaUsuario
-                  ? 'bg-fire-600/90 text-white border-ember-300/40 shadow'
-                  : 'bg-night-950/80 text-ember-400 border-white/10'
-              )}
-              title={
-                notaUsuario
-                  ? `Sua nota: ${notaUsuario.toFixed(1)}`
-                  : `Média da comunidade: ${jogo.notaMedia.toFixed(1)}`
-              }
-            >
-              <IconeChamaNota tamanho={12} />
-              <span>{notaExibida.toFixed(1)}</span>
-            </div>
-          );
-        })()}
-
-        {/* Indicadores de status do usuário */}
-        {(jogado || queroJogar || favorito) && (
-          <div className="pointer-events-none absolute top-2.5 left-2.5 z-20 flex items-center gap-1">
-            {favorito && (
-              <span
-                title="Favorito"
-                className="rounded-md bg-rose-500/90 px-1.5 py-0.5 text-[10px] font-bold text-white shadow"
-              >
-                ♥
-              </span>
-            )}
-            {jogado && (
-              <span
-                title="Jogado"
-                className="rounded-md bg-fire-500/90 px-1.5 py-0.5 text-[10px] font-bold text-white shadow"
-              >
-                ✓
-              </span>
-            )}
-            {queroJogar && (
-              <span
-                title="Quero jogar"
-                className="rounded-md bg-night-950/85 border border-ember-400/50 px-1.5 py-0.5 text-[10px] font-bold text-ember-300 shadow"
-              >
-                +Lista
-              </span>
-            )}
-          </div>
-        )}
+          })()}
+        </div>
 
         {/* Painel rápido no hover (estilo Netflix) */}
         <div

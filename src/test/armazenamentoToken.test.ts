@@ -42,4 +42,15 @@ describe('Utilitário armazenamentoToken (shared)', () => {
       email: 'gamer@checkpoint.gg',
     });
   });
+
+  it('remove automaticamente token JWT com exp vencido ao verificar possuiToken', () => {
+    const expPassado = Math.floor(Date.now() / 1000) - 3600;
+    const payloadBase64 = btoa(JSON.stringify({ sub: '7', exp: expPassado }));
+    const tokenExpirado = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${payloadBase64}.assinatura`;
+
+    salvarToken(tokenExpirado);
+
+    expect(possuiToken()).toBe(false);
+    expect(obterToken()).toBeNull();
+  });
 });

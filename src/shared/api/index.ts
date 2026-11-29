@@ -2,6 +2,7 @@ export {
   URL_BASE_API,
   ErroApi,
   clienteApi,
+  resolverUrlMidiaApi,
   type PayloadErroBackend,
 } from './base';
 export { ENDPOINTS_API } from './endpoints';

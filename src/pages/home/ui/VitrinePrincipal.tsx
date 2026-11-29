@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   COMENTARIOS_INICIAIS_MOCK,
   EVENTO_CATALOGO_ATUALIZADO,
@@ -25,6 +25,7 @@ import {
 
 export const VitrinePrincipal: React.FC = () => {
   const navegar = useNavigate();
+  const localizacao = useLocation();
   const [vitrine, setVitrine] = useState<RespostaVitrineHome>(VITRINE_HOME_MOCK);
   const [carregandoVitrine, setCarregandoVitrine] = useState<boolean>(true);
   const [versaoCatalogo, setVersaoCatalogo] = useState(0);
@@ -180,6 +181,16 @@ export const VitrinePrincipal: React.FC = () => {
       window.removeEventListener(EVENTO_CATALOGO_ATUALIZADO, aoAtualizarCatalogo);
     };
   }, []);
+
+  useEffect(() => {
+    if (!localizacao.hash || carregandoVitrine) return;
+    const idAlvo = localizacao.hash.replace(/^#/, '');
+    if (!idAlvo) return;
+    const elemento = document.getElementById(idAlvo);
+    if (elemento && typeof elemento.scrollIntoView === 'function') {
+      elemento.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [localizacao.hash, carregandoVitrine]);
 
   const todosJogosConhecidos = useMemo(
     () => listarTodosJogosConhecidos(),

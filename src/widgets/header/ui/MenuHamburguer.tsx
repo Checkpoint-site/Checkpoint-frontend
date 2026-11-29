@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ROTAS } from '@shared/config';
 import { cn } from '@shared/lib';
 import {
   IconeConfiguracoes,
@@ -15,6 +17,7 @@ export interface MenuHamburguerProps {
   emailUsuario?: string;
   nomeUsuario?: string;
   urlFotoPerfil?: string;
+  aoAcessarPerfil?: () => void;
   aoSair: () => void;
   aoAbrir?: () => void;
 }
@@ -23,11 +26,16 @@ export const MenuHamburguer: React.FC<MenuHamburguerProps> = ({
   emailUsuario,
   nomeUsuario,
   urlFotoPerfil,
+  aoAcessarPerfil,
   aoSair,
   aoAbrir,
 }) => {
+  const navegar = useNavigate();
+  const localizacao = useLocation();
   const [aberto, setAberto] = useState(false);
   const [avisoSecao, setAvisoSecao] = useState<string | null>(null);
+
+  const emPerfil = localizacao.pathname === ROTAS.PERFIL;
 
   const nomeExibicao =
     nomeUsuario ||
@@ -62,6 +70,15 @@ export const MenuHamburguer: React.FC<MenuHamburguerProps> = ({
   const fecharMenu = () => {
     setAberto(false);
     setAvisoSecao(null);
+  };
+
+  const acessarPerfil = () => {
+    fecharMenu();
+    if (aoAcessarPerfil) {
+      aoAcessarPerfil();
+    } else {
+      navegar(ROTAS.PERFIL);
+    }
   };
 
   const confirmarSaida = () => {
@@ -165,11 +182,60 @@ export const MenuHamburguer: React.FC<MenuHamburguerProps> = ({
 
                 <div className="my-3 border-t border-night-800" />
 
-                {/* Opções Superiores: Configurações em cima e Perfil */}
+                {/* Opções Superiores: Perfil primeiro e Configurações embaixo */}
                 <nav
                   aria-label="Opções da conta"
                   className="flex flex-col gap-2 pt-1"
                 >
+                  <button
+                    type="button"
+                    onClick={acessarPerfil}
+                    aria-current={emPerfil ? 'page' : undefined}
+                    className={cn(
+                      'group flex w-full items-center justify-between rounded-2xl border px-4 py-3.5 text-left transition-all duration-200 cursor-pointer',
+                      emPerfil
+                        ? 'border-fire-500/50 bg-night-800/90'
+                        : 'border-night-800 bg-night-950/60 hover:border-fire-500/40 hover:bg-night-800/90'
+                    )}
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <span
+                        className={cn(
+                          'flex h-10 w-10 items-center justify-center rounded-xl border bg-night-900 transition-colors',
+                          emPerfil
+                            ? 'border-fire-500/50 text-ember-400'
+                            : 'border-night-700/80 text-night-300 group-hover:border-fire-500/40 group-hover:text-ember-400'
+                        )}
+                      >
+                        <IconePerfil tamanho={20} />
+                      </span>
+                      <div>
+                        <span
+                          className={cn(
+                            'block text-sm font-bold transition-colors',
+                            emPerfil
+                              ? 'text-ember-300'
+                              : 'text-white group-hover:text-ember-300'
+                          )}
+                        >
+                          Perfil
+                        </span>
+                        <span className="block text-[11px] text-night-400">
+                          Sua coleção, análises e jornada
+                        </span>
+                      </div>
+                    </div>
+                    <IconeSetaDireita
+                      tamanho={16}
+                      className={cn(
+                        'transition-all',
+                        emPerfil
+                          ? 'text-ember-400'
+                          : 'text-night-400 group-hover:translate-x-0.5 group-hover:text-ember-400'
+                      )}
+                    />
+                  </button>
+
                   <button
                     type="button"
                     onClick={() =>
@@ -189,34 +255,6 @@ export const MenuHamburguer: React.FC<MenuHamburguerProps> = ({
                         </span>
                         <span className="block text-[11px] text-night-400">
                           Preferências, segurança e conta
-                        </span>
-                      </div>
-                    </div>
-                    <IconeSetaDireita
-                      tamanho={16}
-                      className="text-night-400 group-hover:translate-x-0.5 group-hover:text-ember-400 transition-all"
-                    />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setAvisoSecao(
-                        'A página de Perfil estará disponível em breve.'
-                      )
-                    }
-                    className="group flex w-full items-center justify-between rounded-2xl border border-night-800 bg-night-950/60 px-4 py-3.5 text-left transition-all duration-200 hover:border-fire-500/40 hover:bg-night-800/90 cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-night-700/80 bg-night-900 text-night-300 group-hover:border-fire-500/40 group-hover:text-ember-400 transition-colors">
-                        <IconePerfil tamanho={20} />
-                      </span>
-                      <div>
-                        <span className="block text-sm font-bold text-white group-hover:text-ember-300 transition-colors">
-                          Perfil
-                        </span>
-                        <span className="block text-[11px] text-night-400">
-                          Sua coleção, análises e jornada
                         </span>
                       </div>
                     </div>

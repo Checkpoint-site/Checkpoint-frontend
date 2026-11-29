@@ -65,11 +65,19 @@ export function removerToken(): void {
 }
 
 /**
- * Verifica se existe um token JWT armazenado.
+ * Verifica se existe um token JWT armazenado e não expirado.
  */
 export function possuiToken(): boolean {
   const token = obterToken();
-  return Boolean(token && token.trim().length > 0);
+  if (!token || token.trim().length === 0) return false;
+
+  const payload = decodificarPayloadToken(token);
+  if (payload && typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now()) {
+    removerToken();
+    return false;
+  }
+
+  return true;
 }
 
 /**
