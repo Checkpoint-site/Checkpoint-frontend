@@ -182,39 +182,11 @@ export const MenuHamburguer: React.FC<MenuHamburguerProps> = ({
 
                 <div className="my-3 border-t border-night-800" />
 
-                {/* Opções Superiores: Configurações em cima e Perfil */}
+                {/* Opções Superiores: Perfil primeiro e Configurações embaixo */}
                 <nav
                   aria-label="Opções da conta"
                   className="flex flex-col gap-2 pt-1"
                 >
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setAvisoSecao(
-                        'A área de Configurações estará disponível em breve.'
-                      )
-                    }
-                    className="group flex w-full items-center justify-between rounded-2xl border border-night-800 bg-night-950/60 px-4 py-3.5 text-left transition-all duration-200 hover:border-fire-500/40 hover:bg-night-800/90 cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-night-700/80 bg-night-900 text-night-300 group-hover:border-fire-500/40 group-hover:text-ember-400 transition-colors">
-                        <IconeConfiguracoes tamanho={20} />
-                      </span>
-                      <div>
-                        <span className="block text-sm font-bold text-white group-hover:text-ember-300 transition-colors">
-                          Configurações
-                        </span>
-                        <span className="block text-[11px] text-night-400">
-                          Preferências, segurança e conta
-                        </span>
-                      </div>
-                    </div>
-                    <IconeSetaDireita
-                      tamanho={16}
-                      className="text-night-400 group-hover:translate-x-0.5 group-hover:text-ember-400 transition-all"
-                    />
-                  </button>
-
                   <button
                     type="button"
                     onClick={acessarPerfil}
@@ -261,6 +233,34 @@ export const MenuHamburguer: React.FC<MenuHamburguerProps> = ({
                           ? 'text-ember-400'
                           : 'text-night-400 group-hover:translate-x-0.5 group-hover:text-ember-400'
                       )}
+                    />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAvisoSecao(
+                        'A área de Configurações estará disponível em breve.'
+                      )
+                    }
+                    className="group flex w-full items-center justify-between rounded-2xl border border-night-800 bg-night-950/60 px-4 py-3.5 text-left transition-all duration-200 hover:border-fire-500/40 hover:bg-night-800/90 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-night-700/80 bg-night-900 text-night-300 group-hover:border-fire-500/40 group-hover:text-ember-400 transition-colors">
+                        <IconeConfiguracoes tamanho={20} />
+                      </span>
+                      <div>
+                        <span className="block text-sm font-bold text-white group-hover:text-ember-300 transition-colors">
+                          Configurações
+                        </span>
+                        <span className="block text-[11px] text-night-400">
+                          Preferências, segurança e conta
+                        </span>
+                      </div>
+                    </div>
+                    <IconeSetaDireita
+                      tamanho={16}
+                      className="text-night-400 group-hover:translate-x-0.5 group-hover:text-ember-400 transition-all"
                     />
                   </button>
                 </nav>

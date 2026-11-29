@@ -65,7 +65,7 @@ describe('Header com Pesquisa Expansível, Sino e Menu Hambúrguer', () => {
     expect(screen.getByRole('button', { name: /Abrir menu/i })).toBeInTheDocument();
   });
 
-  it('abre o menu hambúrguer com avatar circular anônimo, Configurações em cima, Perfil e Sair no fim', () => {
+  it('abre o menu hambúrguer com avatar circular anônimo, Perfil primeiro, Configurações abaixo e Sair no fim', () => {
     salvarToken(TOKEN_TESTE);
 
     render(
@@ -86,8 +86,8 @@ describe('Header com Pesquisa Expansível, Sino e Menu Hambúrguer', () => {
     const botoesNavegacao = within(
       within(dialogoMenu).getByRole('navigation', { name: /Opções da conta/i })
     ).getAllByRole('button');
-    expect(botoesNavegacao[0]).toHaveTextContent(/Configurações/i);
-    expect(botoesNavegacao[1]).toHaveTextContent(/Perfil/i);
+    expect(botoesNavegacao[0]).toHaveTextContent(/Perfil/i);
+    expect(botoesNavegacao[1]).toHaveTextContent(/Configurações/i);
 
     const botaoSair = within(dialogoMenu).getByRole('button', { name: /^Sair$/i });
     fireEvent.click(botaoSair);
