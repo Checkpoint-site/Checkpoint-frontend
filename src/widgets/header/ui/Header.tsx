@@ -87,25 +87,17 @@ export const Header: React.FC = () => {
             <span>Checkpoint</span>
           </Link>
 
-          <nav aria-label="Navegação inicial" className="flex items-center gap-3 text-sm">
-            <Link
-              to={ROTAS.INICIO}
-              className="px-3 py-1.5 rounded-lg text-night-300 hover:text-white hover:bg-night-800 transition-colors"
-            >
-              Início
+          <nav aria-label="Navegação inicial" className="flex items-center gap-2.5 text-sm">
+            <Link to={ROTAS.LOGIN}>
+              <Botao variante="fantasma" tamanho="pequeno">
+                Entrar
+              </Botao>
             </Link>
-            <div className="flex items-center gap-2.5">
-              <Link to={ROTAS.LOGIN}>
-                <Botao variante="fantasma" tamanho="pequeno">
-                  Entrar
-                </Botao>
-              </Link>
-              <Link to={ROTAS.CADASTRO}>
-                <Botao variante="primario" tamanho="pequeno">
-                  Criar Conta
-                </Botao>
-              </Link>
-            </div>
+            <Link to={ROTAS.CADASTRO}>
+              <Botao variante="primario" tamanho="pequeno">
+                Criar Conta
+              </Botao>
+            </Link>
           </nav>
         </div>
       </header>
@@ -118,6 +110,15 @@ export const Header: React.FC = () => {
         <div className="flex items-center gap-6 lg:gap-8 min-w-0">
           <Link
             to={ROTAS.INICIO}
+            onClick={() => {
+              if (emInicio && typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+                try {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                } catch {
+                  // Ambiente de teste sem suporte a scrollTo
+                }
+              }
+            }}
             className="flex shrink-0 items-center gap-3 text-lg font-extrabold text-white hover:text-ember-400 transition-colors"
           >
             <img
@@ -135,17 +136,6 @@ export const Header: React.FC = () => {
               pesquisaExpandida ? 'hidden' : 'hidden md:flex'
             )}
           >
-            <Link
-              to={ROTAS.INICIO}
-              className={cn(
-                'rounded-lg px-3 py-1.5 transition-colors whitespace-nowrap',
-                emInicio
-                  ? 'text-white bg-night-800/80 border border-night-700/70'
-                  : 'text-night-300 hover:text-white hover:bg-night-800/60'
-              )}
-            >
-              Início
-            </Link>
             <Link
               to={{ pathname: ROTAS.INICIO, hash: '#explorar-generos' }}
               onClick={(e) => irParaSecaoVitrine(e, '#explorar-generos')}

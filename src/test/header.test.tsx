@@ -14,7 +14,7 @@ describe('Header com Pesquisa Expansível, Sino e Menu Hambúrguer', () => {
     removerToken();
   });
 
-  it('exibe apenas Logo, Início, Entrar e Criar Conta quando não autenticado (sem itens da área principal)', () => {
+  it('exibe apenas Logo, Entrar e Criar Conta quando não autenticado (sem botão redundante de Início)', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <Header />
@@ -22,7 +22,7 @@ describe('Header com Pesquisa Expansível, Sino e Menu Hambúrguer', () => {
     );
 
     expect(screen.getByRole('link', { name: /Checkpoint/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^Início$/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Início$/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Entrar$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Criar Conta$/i })).toBeInTheDocument();
 
