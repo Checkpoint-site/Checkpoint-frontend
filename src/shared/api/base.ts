@@ -1,6 +1,33 @@
-import { obterToken } from '../lib/armazenamentoToken';
+import { obterToken, removerToken } from '../lib/armazenamentoToken';
 
 export const URL_BASE_API = import.meta.env.VITE_API_URL || '/api/v1';
+
+export function resolverUrlMidiaApi(url?: string | null): string | null {
+  if (!url) return null;
+  const limpa = url.trim();
+  if (!limpa) return null;
+
+  if (
+    limpa.startsWith('data:') ||
+    limpa.startsWith('blob:') ||
+    limpa.startsWith('http://') ||
+    limpa.startsWith('https://')
+  ) {
+    return limpa;
+  }
+
+  const baseSemBarra = URL_BASE_API.replace(/\/+$/, '');
+  if (limpa.startsWith('/api/v1/')) {
+    return `${baseSemBarra}${limpa.slice('/api/v1'.length)}`;
+  }
+
+  if (limpa.startsWith('/') && /^https?:\/\//i.test(baseSemBarra)) {
+    const origem = baseSemBarra.replace(/\/api\/v\d+$/i, '');
+    return `${origem}${limpa}`;
+  }
+
+  return limpa;
+}
 
 export interface PayloadErroBackend {
   error?: string;
@@ -56,7 +83,9 @@ export async function clienteApi<T>(
   const url = `${URL_BASE_API}${endpointNormalizado}`;
 
   const cabecalhos = new Headers(opcoes.headers || {});
-  if (!cabecalhos.has('Content-Type') && opcoes.body) {
+  const ehFormData =
+    typeof FormData !== 'undefined' && opcoes.body instanceof FormData;
+  if (!cabecalhos.has('Content-Type') && opcoes.body && !ehFormData) {
     cabecalhos.set('Content-Type', 'application/json');
   }
 
@@ -71,6 +100,9 @@ export async function clienteApi<T>(
   });
 
   if (!resposta.ok) {
+    if (resposta.status === 401 && token && !endpointNormalizado.startsWith('/login')) {
+      removerToken();
+    }
     const dadosErro: PayloadErroBackend = await resposta
       .json()
       .catch(() => ({}));

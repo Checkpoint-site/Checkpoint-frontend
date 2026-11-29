@@ -32,6 +32,7 @@ export interface JogoResumo {
 export interface ReviewComunidade {
   id: string;
   idPostBackend?: number;
+  autorId?: number;
   autorNome: string;
   autorHandle: string;
   autorIniciais: string;
@@ -62,6 +63,7 @@ export interface ComentarioReview {
   id: string;
   idComentarioBackend?: number;
   reviewId: string;
+  autorId?: number;
   autorNome: string;
   autorHandle: string;
   autorIniciais: string;

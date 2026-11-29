@@ -3,6 +3,7 @@ import { diarioApi, estantesApi, postsApi } from '@shared/api';
 import {
   EVENTO_MUDANCA_AUTENTICACAO,
   decodificarPayloadToken,
+  lerDadosCustomizadosPerfil,
   possuiToken,
 } from '@shared/lib';
 import {
@@ -22,10 +23,13 @@ import type {
   StatusBiblioteca,
 } from './tipos';
 
-const CHAVE_REGISTROS = 'checkpoint_biblioteca_registros_v1';
-const CHAVE_REVIEWS = 'checkpoint_biblioteca_reviews_v1';
-const CHAVE_CURTIDAS = 'checkpoint_biblioteca_curtidas_v1';
-const CHAVE_COMENTARIOS = 'checkpoint_biblioteca_comentarios_v1';
+const CHAVES_LEGADAS_V1 = [
+  'checkpoint_biblioteca_registros_v1',
+  'checkpoint_biblioteca_reviews_v1',
+  'checkpoint_biblioteca_curtidas_v1',
+  'checkpoint_biblioteca_comentarios_v1',
+] as const;
+const PREFIXO_BIBLIOTECA_V2 = 'checkpoint_biblioteca_v2';
 const EVENTO_ATUALIZACAO_BIBLIOTECA = 'checkpoint:biblioteca-atualizada';
 
 export interface EstadoBiblioteca {
@@ -36,12 +40,54 @@ export interface EstadoBiblioteca {
   reviewsExcluidas: Record<string, boolean>;
 }
 
-const ESTADO_VAZIO: EstadoBiblioteca = {
+const criarEstadoVazio = (): EstadoBiblioteca => ({
   registros: {},
   reviewsUsuario: [],
   reviewsCurtidas: {},
   comentariosUsuario: [],
   reviewsExcluidas: {},
+});
+
+const ESTADO_VAZIO: EstadoBiblioteca = criarEstadoVazio();
+
+const obterEscopoUsuarioAtual = (): string => {
+  if (!possuiToken()) return 'anonimo';
+  const payload = decodificarPayloadToken();
+  const identificador = String(
+    payload?.sub || payload?.nameid || payload?.email || ''
+  ).trim();
+  return identificador || 'autenticado';
+};
+
+const obterChavesStorage = (escopo: string) => ({
+  registros: `${PREFIXO_BIBLIOTECA_V2}:${escopo}:registros`,
+  reviews: `${PREFIXO_BIBLIOTECA_V2}:${escopo}:reviews`,
+  curtidas: `${PREFIXO_BIBLIOTECA_V2}:${escopo}:curtidas`,
+  comentarios: `${PREFIXO_BIBLIOTECA_V2}:${escopo}:comentarios`,
+});
+
+const removerChaveSeguro = (chave: string): void => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.removeItem(chave);
+    }
+  } catch {
+    // Ignora em ambientes sem storage
+  }
+};
+
+const limparChavesLegadasV1 = (): void => {
+  for (const chave of CHAVES_LEGADAS_V1) {
+    removerChaveSeguro(chave);
+  }
+};
+
+const limparStorageDoEscopo = (escopo: string): void => {
+  const chaves = obterChavesStorage(escopo);
+  removerChaveSeguro(chaves.registros);
+  removerChaveSeguro(chaves.reviews);
+  removerChaveSeguro(chaves.curtidas);
+  removerChaveSeguro(chaves.comentarios);
 };
 
 const lerJsonSeguro = <T,>(chave: string, fallback: T): T => {
@@ -64,15 +110,20 @@ const salvarJsonSeguro = (chave: string, valor: unknown): void => {
   }
 };
 
-const carregarDoStorage = (): EstadoBiblioteca => ({
-  registros: lerJsonSeguro<Record<string, RegistroJogoUsuario>>(CHAVE_REGISTROS, {}),
-  reviewsUsuario: lerJsonSeguro<ReviewComunidade[]>(CHAVE_REVIEWS, []),
-  reviewsCurtidas: lerJsonSeguro<Record<string, boolean>>(CHAVE_CURTIDAS, {}),
-  comentariosUsuario: lerJsonSeguro<ComentarioReview[]>(CHAVE_COMENTARIOS, []),
-  reviewsExcluidas: {},
-});
+const carregarDoStorage = (escopo: string): EstadoBiblioteca => {
+  const chaves = obterChavesStorage(escopo);
+  return {
+    registros: lerJsonSeguro<Record<string, RegistroJogoUsuario>>(chaves.registros, {}),
+    reviewsUsuario: lerJsonSeguro<ReviewComunidade[]>(chaves.reviews, []),
+    reviewsCurtidas: lerJsonSeguro<Record<string, boolean>>(chaves.curtidas, {}),
+    comentariosUsuario: lerJsonSeguro<ComentarioReview[]>(chaves.comentarios, []),
+    reviewsExcluidas: {},
+  };
+};
 
-let estadoMemoria: EstadoBiblioteca = carregarDoStorage();
+limparChavesLegadasV1();
+let escopoMemoriaAtual: string = obterEscopoUsuarioAtual();
+let estadoMemoria: EstadoBiblioteca = carregarDoStorage(escopoMemoriaAtual);
 let tokenHidratadoAtual: string | null = null;
 
 const notificarListeners = (): void => {
@@ -81,35 +132,54 @@ const notificarListeners = (): void => {
   }
 };
 
+const garantirEscopoAtual = (): boolean => {
+  const escopoAtual = obterEscopoUsuarioAtual();
+  if (escopoAtual === escopoMemoriaAtual) return false;
+
+  const escopoAnterior = escopoMemoriaAtual;
+  tokenHidratadoAtual = null;
+  limparChavesLegadasV1();
+
+  if (!possuiToken()) {
+    limparStorageDoEscopo(escopoAnterior);
+    escopoMemoriaAtual = 'anonimo';
+    estadoMemoria = criarEstadoVazio();
+  } else {
+    escopoMemoriaAtual = escopoAtual;
+    estadoMemoria = carregarDoStorage(escopoAtual);
+  }
+
+  return true;
+};
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener(EVENTO_MUDANCA_AUTENTICACAO, () => {
+    if (garantirEscopoAtual()) {
+      notificarListeners();
+    }
+  });
+}
+
 const persistirENotificar = (proximo: EstadoBiblioteca): void => {
+  garantirEscopoAtual();
+  const chaves = obterChavesStorage(escopoMemoriaAtual);
   estadoMemoria = proximo;
-  salvarJsonSeguro(CHAVE_REGISTROS, proximo.registros);
-  salvarJsonSeguro(CHAVE_REVIEWS, proximo.reviewsUsuario);
-  salvarJsonSeguro(CHAVE_CURTIDAS, proximo.reviewsCurtidas);
-  salvarJsonSeguro(CHAVE_COMENTARIOS, proximo.comentariosUsuario);
+  salvarJsonSeguro(chaves.registros, proximo.registros);
+  salvarJsonSeguro(chaves.reviews, proximo.reviewsUsuario);
+  salvarJsonSeguro(chaves.curtidas, proximo.reviewsCurtidas);
+  salvarJsonSeguro(chaves.comentarios, proximo.comentariosUsuario);
   notificarListeners();
 };
 
 export const limparBibliotecaLocal = (): void => {
+  const escopoAtual = obterEscopoUsuarioAtual();
   tokenHidratadoAtual = null;
   resetarCacheCatalogoDinamico();
-  estadoMemoria = {
-    registros: {},
-    reviewsUsuario: [],
-    reviewsCurtidas: {},
-    comentariosUsuario: [],
-    reviewsExcluidas: {},
-  };
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.removeItem(CHAVE_REGISTROS);
-      window.localStorage.removeItem(CHAVE_REVIEWS);
-      window.localStorage.removeItem(CHAVE_CURTIDAS);
-      window.localStorage.removeItem(CHAVE_COMENTARIOS);
-    }
-  } catch {
-    // Ignora em ambientes sem storage
-  }
+  limparChavesLegadasV1();
+  limparStorageDoEscopo(escopoMemoriaAtual);
+  limparStorageDoEscopo(escopoAtual);
+  escopoMemoriaAtual = escopoAtual;
+  estadoMemoria = criarEstadoVazio();
   notificarListeners();
 };
 
@@ -125,7 +195,9 @@ export interface DadosSalvarAvaliacao {
 
 const obterAutorAtual = () => {
   const payload = decodificarPayloadToken();
+  const customizado = lerDadosCustomizadosPerfil();
   const nomeBruto =
+    customizado.nome?.trim() ||
     payload?.unique_name?.trim() ||
     payload?.email?.split('@')[0]?.trim() ||
     'Viajante da Fogueira';
@@ -136,17 +208,29 @@ const obterAutorAtual = () => {
       : nomeBruto.slice(0, 2).toUpperCase();
   const handle = `@${nomeBruto.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 16) || 'fogueira'}`;
 
-  return { nome: nomeBruto, handle, iniciais };
+  return {
+    nome: nomeBruto,
+    handle,
+    iniciais,
+    fotoPerfil: customizado.fotoPerfil ?? undefined,
+  };
 };
 
 export const sincronizarBibliotecaComBackend = async (): Promise<void> => {
+  garantirEscopoAtual();
   if (!possuiToken()) {
     tokenHidratadoAtual = null;
     return;
   }
 
+  const escopoNoInicio = obterEscopoUsuarioAtual();
+
   try {
     const biblioteca = await diarioApi.obterMinhaBiblioteca();
+    if (!possuiToken() || obterEscopoUsuarioAtual() !== escopoNoInicio) {
+      return;
+    }
+
     const registrosRemotos: Record<string, RegistroJogoUsuario> = {};
 
     for (const item of biblioteca.registros) {
@@ -186,15 +270,25 @@ export const sincronizarBibliotecaComBackend = async (): Promise<void> => {
 };
 
 export const useBibliotecaFogueira = () => {
-  const [estado, setEstado] = useState<EstadoBiblioteca>(() => estadoMemoria);
+  const [estado, setEstado] = useState<EstadoBiblioteca>(() => {
+    garantirEscopoAtual();
+    return estadoMemoria;
+  });
 
   useEffect(() => {
-    const sincronizarMemoria = () => setEstado(estadoMemoria);
+    const sincronizarMemoria = () => {
+      garantirEscopoAtual();
+      setEstado(estadoMemoria);
+    };
     const sincronizarOutraAba = () => {
-      estadoMemoria = carregarDoStorage();
+      escopoMemoriaAtual = obterEscopoUsuarioAtual();
+      estadoMemoria = carregarDoStorage(escopoMemoriaAtual);
       setEstado(estadoMemoria);
     };
     const verificarAutenticacao = () => {
+      if (garantirEscopoAtual()) {
+        setEstado(estadoMemoria);
+      }
       const payload = decodificarPayloadToken();
       const sub = payload?.sub ?? null;
       if (possuiToken() && sub && tokenHidratadoAtual !== sub) {
@@ -219,6 +313,7 @@ export const useBibliotecaFogueira = () => {
 
   const atualizarEstado = useCallback(
     (mutador: (atual: EstadoBiblioteca) => EstadoBiblioteca) => {
+      garantirEscopoAtual();
       const proximo = mutador(estadoMemoria);
       persistirENotificar(proximo);
       setEstado(proximo);
@@ -408,6 +503,7 @@ export const useBibliotecaFogueira = () => {
             autorNome: autor.nome,
             autorHandle: autor.handle,
             autorIniciais: autor.iniciais,
+            autorFotoPerfil: autor.fotoPerfil,
             jogoId: jogo.id,
             steamAppId: novoRegistro.steamAppId,
             jogoTitulo: jogo.titulo,
@@ -596,6 +692,7 @@ export const useBibliotecaFogueira = () => {
         autorNome: autor.nome,
         autorHandle: autor.handle,
         autorIniciais: autor.iniciais,
+        autorFotoPerfil: autor.fotoPerfil,
         texto: limpo,
         tempoAtras: 'agora mesmo',
         contemSpoiler,

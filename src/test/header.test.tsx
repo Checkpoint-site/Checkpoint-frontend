@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { PaginaPerfil } from '@pages/index';
+import { ROTAS } from '@shared/config';
 import { obterToken, removerToken, salvarToken } from '@shared/lib';
 import { Header } from '@widgets/index';
 
@@ -12,7 +14,7 @@ describe('Header com Pesquisa Expansível, Sino e Menu Hambúrguer', () => {
     removerToken();
   });
 
-  it('exibe apenas Logo, Início, Entrar e Criar Conta quando não autenticado (sem itens da área principal)', () => {
+  it('exibe apenas Logo, Entrar e Criar Conta quando não autenticado (sem botão redundante de Início)', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <Header />
@@ -20,7 +22,7 @@ describe('Header com Pesquisa Expansível, Sino e Menu Hambúrguer', () => {
     );
 
     expect(screen.getByRole('link', { name: /Checkpoint/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^Início$/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Início$/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Entrar$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Criar Conta$/i })).toBeInTheDocument();
 
@@ -63,7 +65,7 @@ describe('Header com Pesquisa Expansível, Sino e Menu Hambúrguer', () => {
     expect(screen.getByRole('button', { name: /Abrir menu/i })).toBeInTheDocument();
   });
 
-  it('abre o menu hambúrguer com avatar circular anônimo, Configurações em cima, Perfil e Sair no fim', () => {
+  it('abre o menu hambúrguer com avatar circular anônimo, Perfil primeiro, Configurações abaixo e Sair no fim', () => {
     salvarToken(TOKEN_TESTE);
 
     render(
@@ -84,8 +86,8 @@ describe('Header com Pesquisa Expansível, Sino e Menu Hambúrguer', () => {
     const botoesNavegacao = within(
       within(dialogoMenu).getByRole('navigation', { name: /Opções da conta/i })
     ).getAllByRole('button');
-    expect(botoesNavegacao[0]).toHaveTextContent(/Configurações/i);
-    expect(botoesNavegacao[1]).toHaveTextContent(/Perfil/i);
+    expect(botoesNavegacao[0]).toHaveTextContent(/Perfil/i);
+    expect(botoesNavegacao[1]).toHaveTextContent(/Configurações/i);
 
     const botaoSair = within(dialogoMenu).getByRole('button', { name: /^Sair$/i });
     fireEvent.click(botaoSair);
@@ -151,5 +153,30 @@ describe('Header com Pesquisa Expansível, Sino e Menu Hambúrguer', () => {
     expect(
       screen.getByRole('dialog', { name: /Painel de notificações/i })
     ).toBeInTheDocument();
+  });
+
+  it('navega para a página de perfil ao clicar em Perfil no menu hambúrguer', async () => {
+    salvarToken(TOKEN_TESTE);
+
+    render(
+      <MemoryRouter initialEntries={[ROTAS.INICIO]}>
+        <Header />
+        <Routes>
+          <Route path={ROTAS.INICIO} element={<div>Início</div>} />
+          <Route path={ROTAS.PERFIL} element={<PaginaPerfil />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const botaoAbrirMenu = screen.getByRole('button', { name: /Abrir menu/i });
+    fireEvent.click(botaoAbrirMenu);
+
+    const dialogoMenu = screen.getByRole('dialog', { name: /Menu da conta/i });
+    const botaoPerfil = within(dialogoMenu).getByRole('button', { name: /Perfil/i });
+    fireEvent.click(botaoPerfil);
+
+    expect(botaoAbrirMenu).toHaveAttribute('aria-expanded', 'false');
+    expect(await screen.findByRole('button', { name: /Editar Perfil/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Jogos Favoritos/i })).toBeInTheDocument();
   });
 });

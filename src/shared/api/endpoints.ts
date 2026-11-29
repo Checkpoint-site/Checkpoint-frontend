@@ -38,6 +38,10 @@ export const ENDPOINTS_API = {
   },
   ESTANTES: {
     ME: '/estantes/me',
+    MINHAS: '/estantes/me',
+    PROMOCOES_PRETENDE_JOGAR: '/estantes/pretende-jogar/promocoes',
+    CONFIG_FAVORITOS: '/estantes/favoritos/configuracoes',
+    CONFIG_PRETENDE_JOGAR: '/estantes/pretende-jogar/configuracoes',
     ALTERAR_JOGO: (
       tipoEstante: 'favoritos' | 'pretende-jogar',
       steamAppId: number
@@ -56,5 +60,15 @@ export const ENDPOINTS_API = {
     MARCAR_LIDA: (idNotificacao: number) => `/notificacoes/${idNotificacao}/lida`,
     LER_TODAS: '/notificacoes/ler-todas',
     EXCLUIR: (idNotificacao: number) => `/notificacoes/${idNotificacao}`,
+  },
+  USUARIOS: {
+    ME: '/usuarios/me',
+    MINHA_FOTO: '/usuarios/me/foto',
+    FOTO: (idUsuario: number) => `/usuarios/${idUsuario}/foto`,
+    MEUS_SEGUIDORES: '/usuarios/me/seguidores',
+    MEU_SEGUINDO: '/usuarios/me/seguindo',
+    PERFIL_PUBLICO: (identificador: string | number) =>
+      `/usuarios/${encodeURIComponent(String(identificador))}`,
+    SEGUIR: (idUsuario: number) => `/usuarios/${idUsuario}/seguir`,
   },
 } as const;
