@@ -152,6 +152,12 @@ export const PaginaJogo: React.FC = () => {
   };
 
   const registroAtual = jogo ? registros[jogo.id] : undefined;
+  const possuiAvaliacao = Boolean(
+    registroAtual &&
+      ((typeof registroAtual.nota === 'number' && registroAtual.nota > 0) ||
+        registroAtual.comentario?.trim() ||
+        registroAtual.idPostReview)
+  );
 
   const { mediaReal, totalReal, distribuicao } = useMemo(() => {
     const distribuicaoVazia: FaixaDistribuicaoNota[] = [
@@ -409,7 +415,7 @@ export const PaginaJogo: React.FC = () => {
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link to={rotaAvaliarJogo(jogo.id)}>
                   <Botao variante="primario" tamanho="medio">
-                    {registroAtual ? 'Editar minha avaliação' : 'Avaliar / Escrever review'}
+                    {possuiAvaliacao ? 'Editar minha avaliação' : 'Avaliar / Escrever review'}
                   </Botao>
                 </Link>
               </div>
@@ -587,11 +593,11 @@ export const PaginaJogo: React.FC = () => {
               Seu Registro
             </p>
             <h2 id="titulo-seu-registro" className="text-lg font-extrabold text-white mt-0.5">
-              {registroAtual ? 'Sua avaliação na Fogueira' : `Avalie ${jogo.titulo}`}
+              {possuiAvaliacao ? 'Sua avaliação na Fogueira' : `Avalie ${jogo.titulo}`}
             </h2>
           </div>
 
-          {registroAtual ? (
+          {registroAtual && possuiAvaliacao ? (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">
                 {registroAtual.status && (
