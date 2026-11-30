@@ -13,6 +13,7 @@ import {
   type RespostaVitrineHome,
   type ReviewComunidade,
 } from '@entities/index';
+import { FileiraJogadoresCompativeis } from '@features/recomendacoes';
 import { catalogoApi, vitrineApi } from '@shared/api';
 import { rotaAvaliarJogo } from '@shared/config';
 import {
@@ -491,6 +492,8 @@ export const VitrinePrincipal: React.FC = () => {
             );
           })
         )}
+
+        {generoSelecionado === 'todos' && <FileiraJogadoresCompativeis />}
       </div>
     </div>
   );

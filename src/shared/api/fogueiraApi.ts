@@ -20,6 +20,8 @@ export interface JogoResumoBackendDto {
   mediaFogueiras: number;
   totalAvaliacoes: number;
   generos: string[];
+  /** Explicação da recomendação (ex.: "Porque você curtiu Hollow Knight"). Só vem em recomendações. */
+  motivoRecomendacao?: string | null;
 }
 
 export interface FaixaDistribuicaoFogueirasBackendDto {

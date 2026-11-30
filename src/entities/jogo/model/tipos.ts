@@ -27,6 +27,8 @@ export interface JogoResumo {
   corAcento: string;
   emblema: 'espada' | 'fogo' | 'coroa' | 'controle' | 'estrela' | 'caveira' | 'escudo' | 'lua';
   badge?: string;
+  /** Por que o jogo foi recomendado. Fica fora do cache global para não vazar para outras telas. */
+  motivoRecomendacao?: string;
 }
 
 export interface ReviewComunidade {

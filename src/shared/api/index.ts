@@ -88,3 +88,12 @@ export {
   type DenunciaBackendDto,
   type ListaDenunciasBackendDto,
 } from './denuncias';
+export {
+  recomendacoesApi,
+  type OrigemRecomendacao,
+  type RecomendacoesParaVoceBackendDto,
+  type JogosSimilaresBackendDto,
+  type JogoEmComumBackendDto,
+  type JogadorCompativelBackendDto,
+  type CompatibilidadeJogadorBackendDto,
+} from './recomendacoes';
