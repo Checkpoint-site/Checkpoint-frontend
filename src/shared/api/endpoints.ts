@@ -53,6 +53,18 @@ export const ENDPOINTS_API = {
     CANCELAR_SOLICITACAO: (id: number) => `/moderacao/solicitacoes/${id}/cancelar`,
     APROVAR_SOLICITACAO: (id: number) => `/moderacao/solicitacoes/${id}/aprovar`,
     RECUSAR_SOLICITACAO: (id: number) => `/moderacao/solicitacoes/${id}/recusar`,
+    REMOVER_POST: (idPost: number) => `/moderacao/posts/${idPost}`,
+    SPOILER_POST: (idPost: number) => `/moderacao/posts/${idPost}/spoiler`,
+    REMOVER_COMENTARIO: (idComentario: number) => `/moderacao/comentarios/${idComentario}`,
+    SPOILER_COMENTARIO: (idComentario: number) =>
+      `/moderacao/comentarios/${idComentario}/spoiler`,
+    SITUACAO_USUARIO: (idUsuario: number) => `/moderacao/usuarios/${idUsuario}`,
+    SUSPENDER_USUARIO: (idUsuario: number) => `/moderacao/usuarios/${idUsuario}/suspender`,
+    REMOVER_SUSPENSAO: (idUsuario: number) => `/moderacao/usuarios/${idUsuario}/suspensao`,
+    BANIR_USUARIO: (idUsuario: number) => `/moderacao/usuarios/${idUsuario}/banir`,
+    REBAIXAR_MODERADOR: (idUsuario: number) => `/moderacao/usuarios/${idUsuario}/rebaixar`,
+    MODERADORES: '/moderacao/moderadores',
+    HISTORICO: '/moderacao/historico',
   },
   NOTIFICACOES: {
     LISTAR: '/notificacoes',

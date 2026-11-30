@@ -2,9 +2,15 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { contaApi } from '@shared/api';
 import { ROTAS } from '@shared/config';
-import { Button, CampoSenha, IconeAlerta, IconeFechar, IconeLixeira } from '@shared/ui';
+import {
+  Button,
+  CampoSenha,
+  IconeAlerta,
+  IconeFechar,
+  IconeLixeira,
+  PainelExpansivel,
+} from '@shared/ui';
 import { mensagemDeErro } from '../model/regras';
-import { PainelExpansivel } from './PainelExpansivel';
 
 export const SecaoExcluirConta: React.FC = () => {
   const navigate = useNavigate();

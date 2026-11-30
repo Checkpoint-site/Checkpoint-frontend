@@ -6,9 +6,9 @@ import {
   CampoTexto,
   IconeCheckCirculo,
   IconePerfil,
+  PainelExpansivel,
 } from '@shared/ui';
 import { mensagemDeErro, REGEX_EMAIL } from '../model/regras';
-import { PainelExpansivel } from './PainelExpansivel';
 
 export interface FormularioAlterarEmailProps {
   emailAtual?: string;

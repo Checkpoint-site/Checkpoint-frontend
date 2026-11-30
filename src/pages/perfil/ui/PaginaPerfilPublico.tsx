@@ -21,6 +21,7 @@ import {
   type JogoResumoPerfil,
   type PerfilPublicoUsuario,
 } from '@features/perfil';
+import { obterPapelModeracaoAtual, PainelModeracaoUsuario } from '@features/moderacao';
 import { ROTAS, rotaAvaliarJogo } from '@shared/config';
 import {
   EVENTO_PERFIL_ATUALIZADO,
@@ -230,6 +231,13 @@ export const PaginaPerfilPublico: React.FC = () => {
           else setAbaAtiva('avaliacoes');
         }}
       />
+
+      {obterPapelModeracaoAtual().podeModerar && (
+        <PainelModeracaoUsuario
+          idUsuario={perfil.id}
+          aoBanir={() => navegar(ROTAS.INICIO, { replace: true })}
+        />
+      )}
 
       {/* Abas Públicas */}
       <nav

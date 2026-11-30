@@ -10,6 +10,7 @@ import {
   type ComentarioReview,
   type ReviewComunidade,
 } from '@entities/index';
+import { MenuModeracaoConteudo, obterPapelModeracaoAtual } from '@features/moderacao';
 import { postsApi } from '@shared/api';
 import {
   ROTAS,
@@ -26,7 +27,15 @@ import {
 import { Botao, IconeChamaNota } from '@shared/ui';
 import { CapaJogoEstilizada, MenuOpcoesPost } from '@widgets/index';
 
-const ItemComentario: React.FC<{ comentario: ComentarioReview }> = ({ comentario }) => {
+interface AcoesModeracaoComentario {
+  aoRemover: () => void;
+  aoAlterarSpoiler: (temSpoiler: boolean) => void;
+}
+
+const ItemComentario: React.FC<{
+  comentario: ComentarioReview;
+  moderacao?: AcoesModeracaoComentario;
+}> = ({ comentario, moderacao }) => {
   const [spoilerRevelado, setSpoilerRevelado] = useState(false);
   const [erroAvatar, setErroAvatar] = useState(false);
   const perfilCustomizado = usePerfilCustomizado();
@@ -93,11 +102,26 @@ const ItemComentario: React.FC<{ comentario: ComentarioReview }> = ({ comentario
           </div>
         </Link>
 
-        {comentario.contemSpoiler && (
-          <span className="rounded-full border border-ember-400/30 bg-ember-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-ember-300">
-            Spoiler
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {comentario.contemSpoiler && (
+            <span className="rounded-full border border-ember-400/30 bg-ember-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-ember-300">
+              Spoiler
+            </span>
+          )}
+          {moderacao && comentario.idComentarioBackend && comentario.autorId && (
+            <MenuModeracaoConteudo
+              tipo="comentario"
+              idConteudo={comentario.idComentarioBackend}
+              autor={{ id: comentario.autorId, nome: nomeAutor }}
+              temSpoiler={Boolean(comentario.contemSpoiler)}
+              aoAlterarSpoiler={(temSpoiler) => {
+                setSpoilerRevelado(false);
+                moderacao.aoAlterarSpoiler(temSpoiler);
+              }}
+              aoRemover={moderacao.aoRemover}
+            />
+          )}
+        </div>
       </div>
 
       <div className="relative rounded-xl">
@@ -310,6 +334,28 @@ export const PaginaReview: React.FC = () => {
     setComentarioComSpoiler(false);
   };
 
+  const papelModeracao = obterPapelModeracaoAtual();
+  const podeModerarReview =
+    papelModeracao.podeModerar &&
+    !review.doUsuarioAtual &&
+    Boolean(review.idPostBackend) &&
+    Boolean(review.autorId);
+
+  const atualizarComentarioRemoto = (
+    idComentario: string,
+    alterar: (comentario: ComentarioReview) => ComentarioReview | null
+  ) => {
+    setComentariosRemotos((atuais) =>
+      atuais
+        ? atuais.flatMap((c) => {
+            if (c.id !== idComentario) return [c];
+            const novo = alterar(c);
+            return novo ? [novo] : [];
+          })
+        : atuais
+    );
+  };
+
   const lidarComConfirmacaoExclusao = async () => {
     const destinoJogo = review.jogoId ? rotaJogo(review.jogoId) : ROTAS.INICIO;
     await excluirReview(review);
@@ -445,6 +491,26 @@ export const PaginaReview: React.FC = () => {
                       aoConfirmarExclusao={lidarComConfirmacaoExclusao}
                     />
                   )}
+
+                  {podeModerarReview && (
+                    <MenuModeracaoConteudo
+                      tipo="post"
+                      idConteudo={review.idPostBackend!}
+                      autor={{ id: review.autorId!, nome: review.autorNome }}
+                      temSpoiler={Boolean(review.contemSpoiler)}
+                      aoAlterarSpoiler={(temSpoiler) => {
+                        setSpoilerReviewRevelado(false);
+                        setReviewRemota((atual) =>
+                          atual ? { ...atual, contemSpoiler: temSpoiler } : atual
+                        );
+                      }}
+                      aoRemover={() =>
+                        navegar(review.jogoId ? rotaJogo(review.jogoId) : ROTAS.INICIO, {
+                          replace: true,
+                        })
+                      }
+                    />
+                  )}
                 </div>
               </div>
 
@@ -576,7 +642,23 @@ export const PaginaReview: React.FC = () => {
               {comentarios.length > 0 ? (
                 <div className="space-y-3">
                   {comentarios.map((comentario) => (
-                    <ItemComentario key={comentario.id} comentario={comentario} />
+                    <ItemComentario
+                      key={comentario.id}
+                      comentario={comentario}
+                      moderacao={
+                        papelModeracao.podeModerar && !comentario.doUsuarioAtual
+                          ? {
+                              aoRemover: () =>
+                                atualizarComentarioRemoto(comentario.id, () => null),
+                              aoAlterarSpoiler: (temSpoiler) =>
+                                atualizarComentarioRemoto(comentario.id, (c) => ({
+                                  ...c,
+                                  contemSpoiler: temSpoiler,
+                                })),
+                            }
+                          : undefined
+                      }
+                    />
                   ))}
                 </div>
               ) : (

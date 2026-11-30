@@ -5,6 +5,7 @@ import {
   FormularioAlterarSenha,
   obterIdUsuarioDoPayload,
   obterPerfilUsuarioDoPayload,
+  PainelAdminModeracao,
   PainelAvaliacaoModeracao,
   rotuloPerfilUsuario,
   SecaoExcluirConta,
@@ -279,10 +280,20 @@ export const PaginaConfiguracoes: React.FC = () => {
                 </header>
 
                 {ehModeradorOuAdmin ? (
-                  <PainelAvaliacaoModeracao
-                    perfilUsuario={perfilUsuario}
-                    idUsuarioAtual={idUsuarioAtual}
-                  />
+                  <>
+                    <PainelAvaliacaoModeracao
+                      perfilUsuario={perfilUsuario}
+                      idUsuarioAtual={idUsuarioAtual}
+                    />
+                    {perfilUsuario === 'Admin' && (
+                      <div className="space-y-3 border-t border-night-800 pt-6">
+                        <h3 className="text-sm font-bold uppercase tracking-wider text-ember-400">
+                          Administração
+                        </h3>
+                        <PainelAdminModeracao />
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <SecaoSolicitarModerador />
                 )}

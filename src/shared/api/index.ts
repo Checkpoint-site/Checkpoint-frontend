@@ -46,6 +46,10 @@ export {
   type CriarSolicitacaoModeradorRequestDto,
   type RecusarSolicitacaoModeradorRequestDto,
   type SolicitacaoModeradorResponseDto,
+  type TipoAcaoModeracao,
+  type SituacaoUsuarioModeracaoDto,
+  type AcaoModeracaoDto,
+  type ModeradorDto,
 } from './moderacao';
 export {
   notificacoesApi,

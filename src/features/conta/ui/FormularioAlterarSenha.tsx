@@ -1,8 +1,13 @@
 import React, { useState } from 'react';
 import { contaApi } from '@shared/api';
-import { Button, CampoSenha, IconeCadeado, IconeCheckCirculo } from '@shared/ui';
+import {
+  Button,
+  CampoSenha,
+  IconeCadeado,
+  IconeCheckCirculo,
+  PainelExpansivel,
+} from '@shared/ui';
 import { mensagemDeErro, TAMANHO_MINIMO_SENHA } from '../model/regras';
-import { PainelExpansivel } from './PainelExpansivel';
 
 export const FormularioAlterarSenha: React.FC = () => {
   const [senhaAtual, setSenhaAtual] = useState('');

@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
 import { cn } from '@shared/lib';
-import { IconeSetaBaixo } from '@shared/ui';
+import { IconeSetaBaixo } from '../icones';
 
 export interface PainelExpansivelProps {
   titulo: string;

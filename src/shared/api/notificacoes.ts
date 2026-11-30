@@ -12,7 +12,13 @@ export type TipoNotificacaoBackend =
   | 'SpoilerAlteradoNoPost'
   | 'NovaSolicitacaoModerador'
   | 'PromocaoJogo'
-  | 'NovoSeguidor';
+  | 'NovoSeguidor'
+  | 'AcaoModeracaoRegistrada'
+  | 'PostRemovidoPorModeracao'
+  | 'ComentarioRemovidoPorModeracao'
+  | 'SpoilerAlteradoNoComentario'
+  | 'ContaSuspensa'
+  | 'SuspensaoRemovida';
 
 export interface NotificacaoBackendDto {
   idNotificacao: number;

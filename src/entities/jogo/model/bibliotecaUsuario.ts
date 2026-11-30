@@ -267,10 +267,26 @@ export const sincronizarBibliotecaComBackend = async (): Promise<void> => {
       ...reviewsLocaisNaoSincronizadas.filter((r) => !idsRemotos.has(r.id)),
     ];
 
+    // Registro local ligado a uma review que o backend não tem mais (apagada pelo autor em
+    // outro aparelho ou pela moderação): a nota e o texto saem junto com ela.
+    const registrosLocais: Record<string, RegistroJogoUsuario> = {};
+    for (const [jogoId, registro] of Object.entries(estadoMemoria.registros)) {
+      registrosLocais[jogoId] =
+        !registrosRemotos[jogoId] && registro.idPostReview
+          ? {
+              ...registro,
+              nota: undefined,
+              idPostReview: undefined,
+              comentario: undefined,
+              contemSpoiler: undefined,
+            }
+          : registro;
+    }
+
     persistirENotificar({
       ...estadoMemoria,
       registros: {
-        ...estadoMemoria.registros,
+        ...registrosLocais,
         ...registrosRemotos,
       },
       reviewsUsuario: reviewsMescladas,
@@ -678,8 +694,10 @@ export const useBibliotecaFogueira = () => {
             idPostNumerico === null ||
             regJogo.idPostReview === idPostNumerico)
         ) {
+          // A nota nasce junto com a review: apagar a review apaga a nota (o backend faz o mesmo).
           proximosRegistros[review.jogoId] = {
             ...regJogo,
+            nota: undefined,
             idPostReview: undefined,
             comentario: undefined,
             contemSpoiler: undefined,
