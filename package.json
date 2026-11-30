@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "apresentar": "npm run build && (vite preview & $HOME/.local/bin/cloudflared tunnel --url http://localhost:4173)"
   },
   "dependencies": {
     "clsx": "^2.1.1",

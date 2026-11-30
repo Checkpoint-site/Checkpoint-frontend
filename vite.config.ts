@@ -16,6 +16,19 @@ export default defineConfig(({ mode }) => {
     ],
     server: {
       port: 3000,
+      // Permite acesso pelo link público do túnel (npm run apresentar)
+      allowedHosts: ['.trycloudflare.com'],
+      proxy: {
+        '/api': {
+          target: backendTarget,
+          changeOrigin: true,
+          secure: false,
+        },
+      },
+    },
+    preview: {
+      port: 4173,
+      allowedHosts: ['.trycloudflare.com'],
       proxy: {
         '/api': {
           target: backendTarget,
