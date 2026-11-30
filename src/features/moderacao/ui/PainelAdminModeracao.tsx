@@ -29,6 +29,8 @@ const CORES_ACAO: Record<AcaoModeracaoDto['tipo'], string> = {
   SuspensaoRemovida: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
   UsuarioBanido: 'border-red-500/60 bg-red-600/20 text-red-200',
   ModeradorRebaixado: 'border-night-600 bg-night-800 text-night-200',
+  DenunciaResolvida: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
+  DenunciaDescartada: 'border-night-600 bg-night-800/80 text-night-300',
 };
 
 function mensagemErro(falha: unknown, padrao: string): string {

@@ -7,6 +7,7 @@ import {
   obterPerfilUsuarioDoPayload,
   PainelAdminModeracao,
   PainelAvaliacaoModeracao,
+  PainelDenunciasModeracao,
   rotuloPerfilUsuario,
   SecaoExcluirConta,
   SecaoSolicitarModerador,
@@ -281,6 +282,7 @@ export const PaginaConfiguracoes: React.FC = () => {
 
                 {ehModeradorOuAdmin ? (
                   <>
+                    <PainelDenunciasModeracao />
                     <PainelAvaliacaoModeracao
                       perfilUsuario={perfilUsuario}
                       idUsuarioAtual={idUsuarioAtual}

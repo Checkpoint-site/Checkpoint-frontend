@@ -10,7 +10,11 @@ import {
   type ComentarioReview,
   type ReviewComunidade,
 } from '@entities/index';
-import { MenuModeracaoConteudo, obterPapelModeracaoAtual } from '@features/moderacao';
+import {
+  BotaoDenunciar,
+  MenuModeracaoConteudo,
+  obterPapelModeracaoAtual,
+} from '@features/index';
 import { postsApi } from '@shared/api';
 import {
   ROTAS,
@@ -119,6 +123,13 @@ const ItemComentario: React.FC<{
                 moderacao.aoAlterarSpoiler(temSpoiler);
               }}
               aoRemover={moderacao.aoRemover}
+            />
+          )}
+          {!comentario.doUsuarioAtual && comentario.idComentarioBackend && (
+            <BotaoDenunciar
+              tipoAlvo="Comentario"
+              idAlvo={comentario.idComentarioBackend}
+              descricaoAlvo={`Comentário de ${nomeAutor}`}
             />
           )}
         </div>
@@ -509,6 +520,14 @@ export const PaginaReview: React.FC = () => {
                           replace: true,
                         })
                       }
+                    />
+                  )}
+
+                  {!review.doUsuarioAtual && review.idPostBackend && (
+                    <BotaoDenunciar
+                      tipoAlvo="Post"
+                      idAlvo={review.idPostBackend}
+                      descricaoAlvo={`Review de ${review.autorNome} sobre ${review.jogoTitulo}`}
                     />
                   )}
                 </div>

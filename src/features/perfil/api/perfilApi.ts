@@ -72,6 +72,16 @@ export interface PerfilPublicoUsuario extends PerfilUsuario {
   handle: string;
   reviewsPublicadas: ReviewComunidade[];
   seguindoAtualmente: boolean;
+  /** Papel do jogador na plataforma; ausente quando o perfil veio do fallback por posts */
+  tipoPerfil?: TipoPerfilPublico;
+}
+
+export type TipoPerfilPublico = 'Regular' | 'Moderador' | 'Admin';
+
+function normalizarTipoPerfil(valor: unknown): TipoPerfilPublico | undefined {
+  return valor === 'Regular' || valor === 'Moderador' || valor === 'Admin'
+    ? valor
+    : undefined;
 }
 
 export function formatarDataCurtaAtividade(isoOuTexto?: string): string {
@@ -617,6 +627,7 @@ export async function obterPerfilPublicoUsuarioAsync(
       distribuicaoNotas,
       reviewsPublicadas,
       seguindoAtualmente: Boolean(dtoPerfil.seguindoAtualmente),
+      tipoPerfil: normalizarTipoPerfil(dtoPerfil.tipoPerfil),
     };
   }
 

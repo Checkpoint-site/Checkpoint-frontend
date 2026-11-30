@@ -92,4 +92,9 @@ export const ENDPOINTS_API = {
     EMAIL: '/conta/email',
     SOLICITAR_TROCA_EMAIL: '/conta/email/solicitar-codigo',
   },
+  DENUNCIAS: {
+    RAIZ: '/denuncias',
+    RESOLVER: (idDenuncia: number) => `/denuncias/${idDenuncia}/resolver`,
+    DESCARTAR: (idDenuncia: number) => `/denuncias/${idDenuncia}/descartar`,
+  },
 } as const;

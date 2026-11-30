@@ -63,3 +63,24 @@ export {
   TAMANHO_MINIMO_SENHA,
   type FormularioAlterarEmailProps,
 } from './conta';
+
+export {
+  ModalDenuncia,
+  BotaoDenunciar,
+  PainelDenunciasModeracao,
+  CATEGORIAS_DENUNCIA,
+  ROTULOS_CATEGORIA_DENUNCIA,
+  ROTULOS_TIPO_ALVO_DENUNCIA,
+  METADADOS_STATUS_DENUNCIA,
+  MIN_CARACTERES_DESCRICAO_DENUNCIA,
+  MAX_CARACTERES_DESCRICAO_DENUNCIA,
+  MAX_CARACTERES_OBSERVACAO_DENUNCIA,
+  type ModalDenunciaProps,
+  type BotaoDenunciarProps,
+  type OpcaoCategoriaDenuncia,
+  type TipoAlvoDenuncia,
+  type CategoriaDenuncia,
+  type StatusDenuncia,
+  type AcaoResolucaoDenuncia,
+  type DenunciaBackendDto,
+} from './denuncias';

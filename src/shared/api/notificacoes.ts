@@ -18,7 +18,9 @@ export type TipoNotificacaoBackend =
   | 'ComentarioRemovidoPorModeracao'
   | 'SpoilerAlteradoNoComentario'
   | 'ContaSuspensa'
-  | 'SuspensaoRemovida';
+  | 'SuspensaoRemovida'
+  | 'NovaDenuncia'
+  | 'DenunciaAnalisada';
 
 export interface NotificacaoBackendDto {
   idNotificacao: number;

@@ -28,6 +28,8 @@ export const ROTULOS_ACAO_MODERACAO: Record<TipoAcaoModeracao, string> = {
   SuspensaoRemovida: 'Penalidade encerrada',
   UsuarioBanido: 'Banimento',
   ModeradorRebaixado: 'Saiu da moderação',
+  DenunciaResolvida: 'Denúncia resolvida',
+  DenunciaDescartada: 'Denúncia descartada',
 };
 
 export interface PapelModeracao {

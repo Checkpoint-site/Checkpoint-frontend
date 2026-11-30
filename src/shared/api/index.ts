@@ -76,3 +76,15 @@ export {
   type TrocaEmailResponseDto,
   type ExcluirContaRequestDto,
 } from './conta';
+export {
+  denunciasApi,
+  type TipoAlvoDenuncia,
+  type CategoriaDenuncia,
+  type StatusDenuncia,
+  type AcaoResolucaoDenuncia,
+  type CriarDenunciaRequestDto,
+  type ResolverDenunciaRequestDto,
+  type DescartarDenunciaRequestDto,
+  type DenunciaBackendDto,
+  type ListaDenunciasBackendDto,
+} from './denuncias';

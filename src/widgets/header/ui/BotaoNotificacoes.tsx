@@ -73,6 +73,7 @@ function renderizarIconeNotificacao(tipo: TipoNotificacaoBackend): {
     case 'PostRemovidoPorModeracao':
     case 'ComentarioRemovidoPorModeracao':
     case 'ContaSuspensa':
+    case 'NovaDenuncia':
       return {
         icone: <IconeAlerta tamanho={16} />,
         classeContainer: 'border-red-500/35 bg-red-950/50 text-red-400',
@@ -80,6 +81,7 @@ function renderizarIconeNotificacao(tipo: TipoNotificacaoBackend): {
     case 'NovaSolicitacaoModerador':
     case 'SolicitacaoModeradorPrimeiraAprovacao':
     case 'AcaoModeracaoRegistrada':
+    case 'DenunciaAnalisada':
       return {
         icone: <IconeEscudo tamanho={16} />,
         classeContainer: 'border-ember-400/35 bg-fire-500/15 text-ember-300',

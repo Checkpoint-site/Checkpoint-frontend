@@ -7,6 +7,7 @@ import {
   obterDadosCustomizadosDeAutor,
   usePerfilCustomizado,
 } from '@shared/lib';
+import { BotaoDenunciar } from '@features/index';
 import { IconeChamaNota } from '@shared/ui';
 import { CapaJogoEstilizada } from './CapaJogoEstilizada';
 import { MenuOpcoesPost } from './MenuOpcoesPost';
@@ -171,6 +172,15 @@ export const CardReviewComunidade: React.FC<CardReviewComunidadeProps> = ({
 
               {podeExcluir && aoExcluir && (
                 <MenuOpcoesPost aoConfirmarExclusao={() => aoExcluir(review)} />
+              )}
+
+              {!review.doUsuarioAtual && review.idPostBackend && (
+                <BotaoDenunciar
+                  tipoAlvo="Post"
+                  idAlvo={review.idPostBackend}
+                  descricaoAlvo={`Review de ${nomeAutor} sobre ${review.jogoTitulo}`}
+                  className="h-6.5 w-6.5"
+                />
               )}
             </div>
           </div>
