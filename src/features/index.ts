@@ -45,3 +45,11 @@ export {
   type CriarSolicitacaoModeradorRequestDto,
   type RecusarSolicitacaoModeradorRequestDto,
 } from './moderacao';
+
+export {
+  FormularioAlterarSenha,
+  FormularioAlterarEmail,
+  SecaoExcluirConta,
+  TAMANHO_MINIMO_SENHA,
+  type FormularioAlterarEmailProps,
+} from './conta';

@@ -26,5 +26,7 @@ export {
   IconeCoracao,
   IconeSeguirUsuario,
   IconeComentario,
+  IconeOlho,
+  IconeOlhoFechado,
   type IconeProps,
 } from './Icones';

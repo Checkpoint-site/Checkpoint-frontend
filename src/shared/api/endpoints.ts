@@ -74,4 +74,10 @@ export const ENDPOINTS_API = {
   PESQUISA: {
     GLOBAL: '/pesquisa',
   },
+  CONTA: {
+    RAIZ: '/conta',
+    SENHA: '/conta/senha',
+    EMAIL: '/conta/email',
+    SOLICITAR_TROCA_EMAIL: '/conta/email/solicitar-codigo',
+  },
 } as const;

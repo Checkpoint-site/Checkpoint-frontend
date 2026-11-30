@@ -63,3 +63,12 @@ export {
   type UsuarioPesquisaBackendDto,
   type PesquisaBackendDto,
 } from './pesquisa';
+export {
+  contaApi,
+  type AlterarSenhaRequestDto,
+  type SolicitarTrocaEmailRequestDto,
+  type SolicitarTrocaEmailResponseDto,
+  type ConfirmarTrocaEmailRequestDto,
+  type TrocaEmailResponseDto,
+  type ExcluirContaRequestDto,
+} from './conta';
