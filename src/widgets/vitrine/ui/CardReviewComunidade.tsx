@@ -53,7 +53,7 @@ export const CardReviewComunidade: React.FC<CardReviewComunidadeProps> = ({
   const destinoPerfilAutor = review.doUsuarioAtual
     ? ROTAS.PERFIL
     : rotaPerfilUsuario(
-        review.autorId ?? review.autorHandle ?? review.autorNome
+        review.autorCodigo ?? review.autorHandle ?? review.autorNome
       );
 
   useEffect(() => {

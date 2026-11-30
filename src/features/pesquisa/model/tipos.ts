@@ -1,4 +1,6 @@
-export type FiltroPesquisa = 'nome' | 'data' | 'autor';
+export type FiltroJogo = 'nome' | 'data' | 'autor';
+
+export type FiltroPesquisa = FiltroJogo | 'usuarios';
 
 export interface ParametrosPesquisa {
   filtro: FiltroPesquisa;

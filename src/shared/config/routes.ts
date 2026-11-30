@@ -13,8 +13,12 @@ export const ROTAS = {
 export const rotaJogo = (id: string) => `/jogo/${encodeURIComponent(id)}`;
 export const rotaAvaliarJogo = (id: string) => `/jogo/${encodeURIComponent(id)}/avaliar`;
 export const rotaReview = (id: string) => `/review/${encodeURIComponent(id)}`;
-export const rotaPerfilUsuario = (identificador: string | number) => {
-  const limpo = String(identificador).trim().replace(/^@/, '');
+/**
+ * Rota pública de perfil. Recebe o código público opaco do usuário
+ * (nunca o id sequencial do banco, para não permitir enumeração de perfis).
+ */
+export const rotaPerfilUsuario = (codigoPublico?: string | null) => {
+  const limpo = (codigoPublico ?? '').trim().replace(/^@/, '');
   return `/perfil/${encodeURIComponent(limpo || 'jogador')}`;
 };
 

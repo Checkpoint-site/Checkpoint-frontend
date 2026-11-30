@@ -56,3 +56,10 @@ export {
   type ContadorNotificacoesBackendDto,
   type MarcarTodasLidasBackendDto,
 } from './notificacoes';
+export {
+  pesquisaApi,
+  type TipoPesquisaGlobal,
+  type JogoPesquisaBackendDto,
+  type UsuarioPesquisaBackendDto,
+  type PesquisaBackendDto,
+} from './pesquisa';

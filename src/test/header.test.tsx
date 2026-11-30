@@ -95,7 +95,7 @@ describe('Header com Pesquisa Expansível, Sino e Menu Hambúrguer', () => {
     expect(obterToken()).toBeNull();
   });
 
-  it('expande a lupinha com as 3 opções (Nome, Data com calendário e Autor)', () => {
+  it('expande a lupinha com o seletor Jogadores | Jogos e o menu de tipos de busca de jogos', () => {
     salvarToken(TOKEN_TESTE);
 
     render(
@@ -106,16 +106,26 @@ describe('Header com Pesquisa Expansível, Sino e Menu Hambúrguer', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Abrir pesquisa/i }));
 
-    const abaNome = screen.getByRole('tab', { name: /Nome/i });
-    const abaData = screen.getByRole('tab', { name: /Data/i });
-    const abaAutor = screen.getByRole('tab', { name: /Autor/i });
+    // Seletor desktop (o mobile também é renderizado no jsdom, apenas oculto via CSS)
+    const abaJogos = screen.getAllByRole('tab', { name: /Jogos/i })[0];
+    const abaJogadores = screen.getAllByRole('tab', { name: /Jogadores/i })[0];
+    expect(abaJogos).toHaveAttribute('aria-selected', 'true');
+    expect(abaJogos).toHaveTextContent(/Nome/);
+    expect(abaJogadores).toHaveAttribute('aria-selected', 'false');
 
-    expect(abaNome).toHaveAttribute('aria-selected', 'true');
-    expect(abaData).toBeInTheDocument();
-    expect(abaAutor).toBeInTheDocument();
+    // Os tipos de busca de jogos ficam escondidos atrás da seta
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    const seta = screen.getAllByRole('button', { name: /Escolher tipo de busca de jogos/i })[0];
+    fireEvent.click(seta);
+    const menu = screen.getByRole('menu', { name: /Tipos de busca de jogos/i });
+    expect(within(menu).getByRole('menuitemradio', { name: /Nome/i })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
 
-    fireEvent.click(abaData);
-    expect(abaData).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(within(menu).getByRole('menuitemradio', { name: /Data/i }));
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(abaJogos).toHaveTextContent(/Data/);
 
     const calendario = screen.getByRole('dialog', {
       name: /Calendário de pesquisa por data/i,
@@ -133,10 +143,17 @@ describe('Header com Pesquisa Expansível, Sino e Menu Hambúrguer', () => {
     ).not.toBeInTheDocument();
     expect(screen.getAllByText(/15\/05\/2024/).length).toBeGreaterThan(0);
 
-    fireEvent.click(abaAutor);
-    expect(
-      screen.getByLabelText(/Buscar por autor ou estúdio/i)
-    ).toBeInTheDocument();
+    fireEvent.click(seta);
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /Autor/i }));
+    expect(screen.getAllByLabelText(/Buscar por autor ou estúdio/i)[0]).toBeInTheDocument();
+
+    fireEvent.click(abaJogadores);
+    expect(abaJogadores).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getAllByLabelText(/Buscar jogadores pelo nome/i)[0]).toBeInTheDocument();
+
+    // Voltar para Jogos lembra o último tipo escolhido
+    fireEvent.click(abaJogos);
+    expect(screen.getAllByLabelText(/Buscar por autor ou estúdio/i)[0]).toBeInTheDocument();
   });
 
   it('abre o painel de notificações ao clicar no sino', () => {

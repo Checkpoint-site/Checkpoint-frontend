@@ -391,6 +391,7 @@ export const adaptarPostBackend = (dto: PostBackendDto): ReviewComunidade => {
     autorId: dto.idUsuario,
     autorNome: customAutor.nome || dto.autorNome,
     autorHandle: dto.autorHandle,
+    autorCodigo: dto.autorCodigo || undefined,
     autorIniciais: dto.autorIniciais,
     autorFotoPerfil:
       customAutor.fotoPerfil ||
@@ -439,6 +440,7 @@ export const adaptarComentarioBackend = (
     autorId: dto.idUsuario,
     autorNome: customAutor.nome || dto.autorNome,
     autorHandle: dto.autorHandle,
+    autorCodigo: dto.autorCodigo || undefined,
     autorIniciais: dto.autorIniciais,
     autorFotoPerfil:
       customAutor.fotoPerfil ||

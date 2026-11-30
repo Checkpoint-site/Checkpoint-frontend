@@ -50,7 +50,7 @@ const ItemComentario: React.FC<{ comentario: ComentarioReview }> = ({ comentario
   const destinoPerfilAutor = comentario.doUsuarioAtual
     ? ROTAS.PERFIL
     : rotaPerfilUsuario(
-        comentario.autorId ?? comentario.autorHandle ?? comentario.autorNome
+        comentario.autorCodigo ?? comentario.autorHandle ?? comentario.autorNome
       );
 
   useEffect(() => {
@@ -352,7 +352,7 @@ export const PaginaReview: React.FC = () => {
                       review.doUsuarioAtual
                         ? ROTAS.PERFIL
                         : rotaPerfilUsuario(
-                            review.autorId ??
+                            review.autorCodigo ??
                               review.autorHandle ??
                               review.autorNome
                           )
@@ -400,7 +400,7 @@ export const PaginaReview: React.FC = () => {
                           review.doUsuarioAtual
                             ? ROTAS.PERFIL
                             : rotaPerfilUsuario(
-                                review.autorId ??
+                                review.autorCodigo ??
                                   review.autorHandle ??
                                   review.autorNome
                               )
