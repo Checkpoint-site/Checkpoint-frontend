@@ -56,6 +56,13 @@ export const METADADOS_STATUS_MODERACAO: Record<
     classeBadge:
       'border-red-500/40 bg-red-950/50 text-red-300',
   },
+  Revogada: {
+    rotulo: 'Revogada',
+    descricaoCurta:
+      'Você foi moderador, mas um administrador removeu esse acesso. Você pode pedir de novo.',
+    classeBadge:
+      'border-night-600 bg-night-800/80 text-night-300',
+  },
   Cancelada: {
     rotulo: 'Cancelada',
     descricaoCurta:

@@ -1,16 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  FormularioAlterarEmail,
+  FormularioAlterarSenha,
   obterIdUsuarioDoPayload,
   obterPerfilUsuarioDoPayload,
+  PainelAdminModeracao,
   PainelAvaliacaoModeracao,
   rotuloPerfilUsuario,
+  SecaoExcluirConta,
   SecaoSolicitarModerador,
 } from '@features/index';
+import { clienteApi, ENDPOINTS_API, resolverUrlMidiaApi } from '@shared/api';
 import { ROTAS } from '@shared/config';
-import { cn, decodificarPayloadToken } from '@shared/lib';
 import {
-  IconeAlerta,
+  cn,
+  decodificarPayloadToken,
+  EVENTO_MUDANCA_AUTENTICACAO,
+  salvarDadosCustomizadosPerfil,
+  usePerfilCustomizado,
+} from '@shared/lib';
+import {
   IconeCadeado,
   IconeConfiguracoes,
   IconeEscudo,
@@ -39,31 +49,68 @@ const ITENS_NAVEGACAO: ReadonlyArray<ItemNavegacaoConfiguracao> = [
   {
     id: 'seguranca',
     titulo: 'Segurança e senha',
-    subtitulo: 'Alterar senha da conta',
+    subtitulo: 'Alterar senha e e-mail',
     icone: <IconeCadeado tamanho={18} />,
-    disponivel: false,
+    disponivel: true,
   },
   {
     id: 'conta',
     titulo: 'Conta e exclusão',
-    subtitulo: 'Dados pessoais e exclusão de conta',
+    subtitulo: 'Exclusão definitiva da conta',
     icone: <IconeLixeira tamanho={18} />,
-    disponivel: false,
+    disponivel: true,
   },
 ];
 
 export const PaginaConfiguracoes: React.FC = () => {
   const [secaoAtiva, setSecaoAtiva] = useState<SecaoConfiguracao>('moderacao');
+  const [, setVersaoToken] = useState(0);
+
+  useEffect(() => {
+    const aoMudarToken = () => setVersaoToken((v) => v + 1);
+    window.addEventListener(EVENTO_MUDANCA_AUTENTICACAO, aoMudarToken);
+    return () => window.removeEventListener(EVENTO_MUDANCA_AUTENTICACAO, aoMudarToken);
+  }, []);
 
   const payload = decodificarPayloadToken();
   const perfilUsuario = obterPerfilUsuarioDoPayload(payload);
   const idUsuarioAtual = obterIdUsuarioDoPayload(payload);
   const emailUsuario = payload?.email;
+  const perfilCustomizado = usePerfilCustomizado();
+  const [fotoFalhou, setFotoFalhou] = useState(false);
+  const fotoPerfil = resolverUrlMidiaApi(perfilCustomizado.fotoPerfil);
   const nomeUsuario =
+    perfilCustomizado.nome?.trim() ||
     payload?.unique_name ||
     (emailUsuario ? emailUsuario.split('@')[0] : 'Viajante da Fogueira');
   const ehModeradorOuAdmin =
     perfilUsuario === 'Moderador' || perfilUsuario === 'Admin';
+
+  // O cache local só tem a foto se o perfil já foi aberto: busca a versão atual no backend.
+  useEffect(() => {
+    let ativo = true;
+    clienteApi<{ nome?: string; fotoPerfil?: string | null } | undefined>(
+      ENDPOINTS_API.USUARIOS.ME
+    )
+      .then((perfil) => {
+        if (!ativo || !perfil?.nome) return;
+        const fotoRemota = resolverUrlMidiaApi(perfil.fotoPerfil);
+        // Mesmo critério de obterPerfilCompletoAsync: sem foto no backend, mantém a do cache.
+        salvarDadosCustomizadosPerfil(
+          fotoRemota ? { nome: perfil.nome, fotoPerfil: fotoRemota } : { nome: perfil.nome }
+        );
+      })
+      .catch(() => {
+        // Sem conexão: mantém o que já está em cache.
+      });
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    setFotoFalhou(false);
+  }, [fotoPerfil]);
 
   useEffect(() => {
     try {
@@ -118,7 +165,8 @@ export const PaginaConfiguracoes: React.FC = () => {
                 <div className="shrink-0 rounded-full bg-linear-to-tr from-fire-600 via-ember-400 to-fire-400 p-0.5 shadow-[0_0_20px_rgba(255,107,43,0.28)]">
                   <div className="h-14 w-14 overflow-hidden rounded-full border-2 border-night-950 bg-night-950">
                     <img
-                      src={URL_AVATAR_ANONIMO}
+                      src={fotoPerfil && !fotoFalhou ? fotoPerfil : URL_AVATAR_ANONIMO}
+                      onError={() => setFotoFalhou(true)}
                       alt="Avatar da conta"
                       className="h-full w-full rounded-full object-cover select-none"
                     />
@@ -232,10 +280,20 @@ export const PaginaConfiguracoes: React.FC = () => {
                 </header>
 
                 {ehModeradorOuAdmin ? (
-                  <PainelAvaliacaoModeracao
-                    perfilUsuario={perfilUsuario}
-                    idUsuarioAtual={idUsuarioAtual}
-                  />
+                  <>
+                    <PainelAvaliacaoModeracao
+                      perfilUsuario={perfilUsuario}
+                      idUsuarioAtual={idUsuarioAtual}
+                    />
+                    {perfilUsuario === 'Admin' && (
+                      <div className="space-y-3 border-t border-night-800 pt-6">
+                        <h3 className="text-sm font-bold uppercase tracking-wider text-ember-400">
+                          Administração
+                        </h3>
+                        <PainelAdminModeracao />
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <SecaoSolicitarModerador />
                 )}
@@ -252,25 +310,12 @@ export const PaginaConfiguracoes: React.FC = () => {
                     Segurança e senha
                   </h2>
                   <p className="text-xs sm:text-sm text-night-400">
-                    Gerencie sua senha e proteja o acesso à sua conta na fogueira.
+                    Gerencie sua senha e o e-mail de acesso à sua conta na fogueira.
                   </p>
                 </header>
 
-                <div className="rounded-2xl border border-night-700/80 bg-night-950/65 p-6 space-y-3">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-ember-400/30 bg-fire-500/10 text-ember-400">
-                      <IconeCadeado tamanho={20} />
-                    </span>
-                    <div>
-                      <h3 className="text-sm font-bold text-white">
-                        Alteração de senha em desenvolvimento
-                      </h3>
-                      <p className="text-xs text-night-400">
-                        Em breve você poderá atualizar sua senha diretamente por aqui.
-                      </p>
-                    </div>
-                  </div>
-                </div>
+                <FormularioAlterarSenha />
+                <FormularioAlterarEmail emailAtual={emailUsuario} />
               </>
             )}
 
@@ -284,26 +329,11 @@ export const PaginaConfiguracoes: React.FC = () => {
                     Conta e exclusão
                   </h2>
                   <p className="text-xs sm:text-sm text-night-400">
-                    Preferências gerais da conta e opções de encerramento definitivo.
+                    Encerramento definitivo da sua conta no Checkpoint.
                   </p>
                 </header>
 
-                <div className="rounded-2xl border border-red-500/25 bg-red-950/20 p-6 space-y-3">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-red-500/35 bg-red-950/50 text-red-400">
-                      <IconeAlerta tamanho={20} />
-                    </span>
-                    <div>
-                      <h3 className="text-sm font-bold text-white">
-                        Exclusão de conta em desenvolvimento
-                      </h3>
-                      <p className="text-xs text-night-300">
-                        Esta área receberá a opção para encerrar sua conta assim que o
-                        endpoint dedicado for finalizado no backend.
-                      </p>
-                    </div>
-                  </div>
-                </div>
+                <SecaoExcluirConta />
               </>
             )}
           </section>

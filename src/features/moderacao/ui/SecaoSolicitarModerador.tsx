@@ -399,13 +399,30 @@ export const SecaoSolicitarModerador: React.FC<SecaoSolicitarModeradorProps> = (
           </section>
         )}
 
-      {/* Sem solicitação aberta (nenhuma, Recusada ou Cancelada) -> formulário */}
+      {/* Sem solicitação aberta (nenhuma, Recusada, Cancelada ou Revogada) -> formulário */}
       {!carregando &&
         !erroCarregamento &&
         (!solicitacao ||
           solicitacao.status === 'Recusada' ||
-          solicitacao.status === 'Cancelada') && (
+          solicitacao.status === 'Cancelada' ||
+          solicitacao.status === 'Revogada') && (
           <div className="space-y-5">
+            {solicitacao?.status === 'Revogada' && (
+              <div
+                role="status"
+                className="rounded-2xl border border-night-700/80 bg-night-950/60 p-4 space-y-1.5"
+              >
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-night-200">
+                  <IconeAlerta tamanho={15} />
+                  <span>Seu acesso de moderador foi removido</span>
+                </span>
+                <p className="text-xs leading-relaxed text-night-300">
+                  Um administrador tirou você da moderação. Obrigado por ter ajudado a cuidar
+                  da comunidade! Se quiser voltar, envie um novo pedido abaixo.
+                </p>
+              </div>
+            )}
+
             {solicitacao?.status === 'Recusada' && (
               <div className="rounded-2xl border border-red-500/35 bg-red-950/30 p-4 space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">

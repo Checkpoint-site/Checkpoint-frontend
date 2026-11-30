@@ -61,6 +61,7 @@ function renderizarIconeNotificacao(tipo: TipoNotificacaoBackend): {
         classeContainer: 'border-sky-500/35 bg-sky-500/15 text-sky-400',
       };
     case 'SolicitacaoModeradorAprovada':
+    case 'SuspensaoRemovida':
       return {
         icone: <IconeCheckCirculo tamanho={16} />,
         classeContainer: 'border-emerald-500/35 bg-emerald-500/15 text-emerald-400',
@@ -68,12 +69,17 @@ function renderizarIconeNotificacao(tipo: TipoNotificacaoBackend): {
     case 'SolicitacaoModeradorRecusada':
     case 'ModeradorRebaixado':
     case 'SpoilerAlteradoNoPost':
+    case 'SpoilerAlteradoNoComentario':
+    case 'PostRemovidoPorModeracao':
+    case 'ComentarioRemovidoPorModeracao':
+    case 'ContaSuspensa':
       return {
         icone: <IconeAlerta tamanho={16} />,
         classeContainer: 'border-red-500/35 bg-red-950/50 text-red-400',
       };
     case 'NovaSolicitacaoModerador':
     case 'SolicitacaoModeradorPrimeiraAprovacao':
+    case 'AcaoModeracaoRegistrada':
       return {
         icone: <IconeEscudo tamanho={16} />,
         classeContainer: 'border-ember-400/35 bg-fire-500/15 text-ember-300',

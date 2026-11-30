@@ -44,4 +44,22 @@ export {
   type SolicitacaoModeradorResponseDto,
   type CriarSolicitacaoModeradorRequestDto,
   type RecusarSolicitacaoModeradorRequestDto,
+  ModalAcaoModeracao,
+  ModalPenalidade,
+  MenuModeracaoConteudo,
+  PainelModeracaoUsuario,
+  PainelAdminModeracao,
+  DURACOES_PENALIDADE,
+  ROTULOS_ACAO_MODERACAO,
+  obterPapelModeracaoAtual,
+  type PapelModeracao,
+  type MenuModeracaoConteudoProps,
 } from './moderacao';
+
+export {
+  FormularioAlterarSenha,
+  FormularioAlterarEmail,
+  SecaoExcluirConta,
+  TAMANHO_MINIMO_SENHA,
+  type FormularioAlterarEmailProps,
+} from './conta';
