@@ -138,6 +138,7 @@ function normalizarListaConexoes(bruto: unknown): UsuarioResumoConexao[] {
     const fotoBruta = obj?.fotoPerfil ? String(obj.fotoPerfil) : null;
     resultado.push({
       id: Number(obj?.id ?? obj?.idUsuario ?? idx + 1),
+      codigo: obj?.codigo ? String(obj.codigo) : undefined,
       nome,
       handle: obj?.handle ? String(obj.handle) : undefined,
       fotoPerfil: resolverUrlMidiaApi(fotoBruta),
@@ -500,8 +501,6 @@ export async function obterPerfilPublicoUsuarioAsync(
   const limpo = decodeURIComponent(identificadorBruto).trim().replace(/^@/, '');
   if (!limpo) return null;
 
-  const ehNumerico = /^\d+$/.test(limpo);
-  const idAlvoNumero = ehNumerico ? Number(limpo) : null;
   const handleAlvo = normalizarHandleUsuario(limpo);
 
   const resPerfilEndpoint = await Promise.allSettled([
@@ -648,7 +647,7 @@ export async function obterPerfilPublicoUsuarioAsync(
 
   const postsDoUsuario = Array.from(postsColetados.values())
     .filter((p) => {
-      if (idAlvoNumero !== null && p.idUsuario === idAlvoNumero) return true;
+      if (p.autorCodigo && p.autorCodigo === limpo) return true;
       if (
         handleAlvo &&
         (normalizarHandleUsuario(p.autorHandle) === handleAlvo ||
@@ -660,7 +659,7 @@ export async function obterPerfilPublicoUsuarioAsync(
     })
     .sort((a, b) => (b.dataCriacao || '').localeCompare(a.dataCriacao || ''));
 
-  const idResolvido = postsDoUsuario[0]?.idUsuario || (idAlvoNumero ?? 0);
+  const idResolvido = postsDoUsuario[0]?.idUsuario || 0;
   const customAutor = obterDadosCustomizadosDeAutor(
     idResolvido || limpo,
     postsDoUsuario[0]?.autorHandle ?? limpo,

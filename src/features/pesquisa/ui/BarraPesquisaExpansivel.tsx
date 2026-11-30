@@ -2,24 +2,26 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   adaptarJogoResumoBackend,
+  adaptarUsuarioPesquisaBackend,
   type JogoResumo,
+  type UsuarioResumo,
 } from '@entities/index';
-import { catalogoApi } from '@shared/api';
+import { catalogoApi, pesquisaApi } from '@shared/api';
 import { rotaJogo } from '@shared/config';
 import { cn } from '@shared/lib';
 import {
-  IconeAutor,
   IconeCalendario,
   IconeChamaNota,
   IconeFechar,
   IconeLupa,
-  IconeNome,
 } from '@shared/ui';
 import type { FiltroPesquisa, ParametrosPesquisa } from '../model/tipos';
 import {
   CalendarioCheckpoint,
   formatarDataExibicao,
 } from './CalendarioCheckpoint';
+import { ListaResultadosUsuarios } from './ListaResultadosUsuarios';
+import { SeletorModoPesquisa } from './SeletorModoPesquisa';
 
 export interface BarraPesquisaExpansivelProps {
   aoPesquisar?: (parametros: ParametrosPesquisa) => void;
@@ -27,27 +29,18 @@ export interface BarraPesquisaExpansivelProps {
   aoAlterarExpansao?: (expandida: boolean) => void;
 }
 
-const OPCOES_FILTRO: ReadonlyArray<{
-  valor: FiltroPesquisa;
-  rotulo: string;
-  icone: React.ReactNode;
-}> = [
-  {
-    valor: 'nome',
-    rotulo: 'Nome',
-    icone: <IconeNome tamanho={13} />,
-  },
-  {
-    valor: 'data',
-    rotulo: 'Data',
-    icone: <IconeCalendario tamanho={13} />,
-  },
-  {
-    valor: 'autor',
-    rotulo: 'Autor',
-    icone: <IconeAutor tamanho={13} />,
-  },
-];
+const ROTULOS_FILTRO: Record<FiltroPesquisa, string> = {
+  nome: 'Jogos · Nome',
+  data: 'Jogos · Data',
+  autor: 'Jogos · Autor',
+  usuarios: 'Jogadores',
+};
+
+const PLACEHOLDERS_FILTRO: Record<Exclude<FiltroPesquisa, 'data'>, string> = {
+  nome: 'Buscar jogo pelo nome...',
+  autor: 'Buscar por autor ou estúdio...',
+  usuarios: 'Buscar jogadores pelo nome...',
+};
 
 export const BarraPesquisaExpansivel: React.FC<BarraPesquisaExpansivelProps> = ({
   aoPesquisar,
@@ -61,6 +54,7 @@ export const BarraPesquisaExpansivel: React.FC<BarraPesquisaExpansivelProps> = (
   const [calendarioAberto, setCalendarioAberto] = useState(false);
   const [resumoUltimaBusca, setResumoUltimaBusca] = useState<string | null>(null);
   const [resultadosBusca, setResultadosBusca] = useState<JogoResumo[] | null>(null);
+  const [resultadosUsuarios, setResultadosUsuarios] = useState<UsuarioResumo[] | null>(null);
   const [buscando, setBuscando] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -97,6 +91,7 @@ export const BarraPesquisaExpansivel: React.FC<BarraPesquisaExpansivelProps> = (
         setCalendarioAberto(false);
         setResumoUltimaBusca(null);
         setResultadosBusca(null);
+        setResultadosUsuarios(null);
       }
     };
 
@@ -111,6 +106,7 @@ export const BarraPesquisaExpansivel: React.FC<BarraPesquisaExpansivelProps> = (
           setExpandida(false);
           setResumoUltimaBusca(null);
           setResultadosBusca(null);
+          setResultadosUsuarios(null);
         }
       }
     };
@@ -152,6 +148,7 @@ export const BarraPesquisaExpansivel: React.FC<BarraPesquisaExpansivelProps> = (
     setCalendarioAberto(false);
     setResumoUltimaBusca(null);
     setResultadosBusca(null);
+    setResultadosUsuarios(null);
   };
 
   const alternarFiltro = (novoFiltro: FiltroPesquisa) => {
@@ -161,6 +158,7 @@ export const BarraPesquisaExpansivel: React.FC<BarraPesquisaExpansivelProps> = (
     setFiltro(novoFiltro);
     setResumoUltimaBusca(null);
     setResultadosBusca(null);
+    setResultadosUsuarios(null);
     if (novoFiltro === 'data') {
       setCalendarioAberto(true);
     } else {
@@ -182,6 +180,22 @@ export const BarraPesquisaExpansivel: React.FC<BarraPesquisaExpansivelProps> = (
 
     const idRequisicao = ++requisicaoBuscaRef.current;
     setBuscando(true);
+
+    if (filtroUsado === 'usuarios') {
+      try {
+        const resposta = await pesquisaApi.pesquisar(termoParaBackend, 'usuarios', 8);
+        if (idRequisicao !== requisicaoBuscaRef.current) return;
+        setResultadosUsuarios(resposta.usuarios.map(adaptarUsuarioPesquisaBackend));
+      } catch {
+        if (idRequisicao !== requisicaoBuscaRef.current) return;
+        setResultadosUsuarios([]);
+      } finally {
+        if (idRequisicao === requisicaoBuscaRef.current) {
+          setBuscando(false);
+        }
+      }
+      return;
+    }
 
     try {
       const resposta = await catalogoApi.buscar(termoParaBackend, tipoBackend);
@@ -208,12 +222,12 @@ export const BarraPesquisaExpansivel: React.FC<BarraPesquisaExpansivelProps> = (
       setBuscando(false);
       setResumoUltimaBusca(null);
       setResultadosBusca(null);
+      setResultadosUsuarios(null);
       return;
     }
 
     timerDebounceRef.current = window.setTimeout(() => {
-      const rotuloFiltro = filtro === 'nome' ? 'Nome' : 'Autor';
-      setResumoUltimaBusca(`${rotuloFiltro}: ${limpo}`);
+      setResumoUltimaBusca(`${ROTULOS_FILTRO[filtro]}: ${limpo}`);
       void dispararConsultaCatalogo(filtro, limpo, dataSelecionada);
     }, 320);
   };
@@ -240,17 +254,13 @@ export const BarraPesquisaExpansivel: React.FC<BarraPesquisaExpansivelProps> = (
       data: dataSelecionada,
     });
 
-    const rotuloFiltro =
-      filtro === 'nome' ? 'Nome' : filtro === 'data' ? 'Data' : 'Autor';
-    setResumoUltimaBusca(`${rotuloFiltro}: ${valorAtivo}`);
+    setResumoUltimaBusca(`${ROTULOS_FILTRO[filtro]}: ${valorAtivo}`);
     setCalendarioAberto(false);
     void dispararConsultaCatalogo(filtro, termo, dataSelecionada);
   };
 
   const placeholderPorFiltro =
-    filtro === 'nome'
-      ? 'Buscar jogo pelo nome...'
-      : 'Buscar por autor ou estúdio...';
+    filtro === 'data' ? PLACEHOLDERS_FILTRO.nome : PLACEHOLDERS_FILTRO[filtro];
 
   return (
     <div
@@ -262,10 +272,10 @@ export const BarraPesquisaExpansivel: React.FC<BarraPesquisaExpansivelProps> = (
     >
       <div
         className={cn(
-          'relative flex items-center overflow-hidden rounded-xl border transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)]',
+          'relative flex items-center rounded-xl border transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)]',
           expandida
-            ? 'w-10 md:w-full border-fire-500/60 bg-night-900/95 animar-brasa-pesquisa'
-            : 'w-10 h-10 border-night-700/80 bg-night-900/70 hover:border-fire-500/50 hover:bg-night-800/90 hover:shadow-[0_0_14px_rgba(255,107,43,0.22)]'
+            ? 'overflow-visible w-10 md:w-full border-fire-500/60 bg-night-900/95 animar-brasa-pesquisa'
+            : 'overflow-hidden w-10 h-10 border-night-700/80 bg-night-900/70 hover:border-fire-500/50 hover:bg-night-800/90 hover:shadow-[0_0_14px_rgba(255,107,43,0.22)]'
         )}
       >
         {!expandida ? (
@@ -345,33 +355,7 @@ export const BarraPesquisaExpansivel: React.FC<BarraPesquisaExpansivelProps> = (
                 )}
               </div>
 
-              <div
-                role="tablist"
-                aria-label="Opções de filtro da pesquisa"
-                className="flex shrink-0 items-center gap-1 rounded-lg border border-night-700/80 bg-night-950/90 p-0.5"
-              >
-                {OPCOES_FILTRO.map((opcao) => {
-                  const ativo = filtro === opcao.valor;
-                  return (
-                    <button
-                      key={opcao.valor}
-                      type="button"
-                      role="tab"
-                      aria-selected={ativo}
-                      onClick={() => alternarFiltro(opcao.valor)}
-                      className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition-all duration-200 cursor-pointer',
-                        ativo
-                          ? 'bg-linear-to-r from-fire-600 to-ember-500 text-white shadow-[0_0_10px_rgba(255,107,43,0.4)]'
-                          : 'text-night-300 hover:text-white hover:bg-night-800/70'
-                      )}
-                    >
-                      {opcao.icone}
-                      <span>{opcao.rotulo}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <SeletorModoPesquisa filtro={filtro} aoAlterarFiltro={alternarFiltro} />
 
               <button
                 type="button"
@@ -433,27 +417,11 @@ export const BarraPesquisaExpansivel: React.FC<BarraPesquisaExpansivelProps> = (
             </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-1 rounded-xl border border-night-700/80 bg-night-950/90 p-1">
-            {OPCOES_FILTRO.map((opcao) => {
-              const ativo = filtro === opcao.valor;
-              return (
-                <button
-                  key={opcao.valor}
-                  type="button"
-                  onClick={() => alternarFiltro(opcao.valor)}
-                  className={cn(
-                    'flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-all',
-                    ativo
-                      ? 'bg-linear-to-r from-fire-600 to-ember-500 text-white shadow-[0_0_10px_rgba(255,107,43,0.4)]'
-                      : 'text-night-300 hover:text-white'
-                  )}
-                >
-                  {opcao.icone}
-                  <span>{opcao.rotulo}</span>
-                </button>
-              );
-            })}
-          </div>
+          <SeletorModoPesquisa
+            filtro={filtro}
+            aoAlterarFiltro={alternarFiltro}
+            larguraTotal
+          />
         </form>
       )}
 
@@ -475,6 +443,7 @@ export const BarraPesquisaExpansivel: React.FC<BarraPesquisaExpansivelProps> = (
               } else {
                 setResumoUltimaBusca(null);
                 setResultadosBusca(null);
+                setResultadosUsuarios(null);
               }
             }}
           />
@@ -486,76 +455,87 @@ export const BarraPesquisaExpansivel: React.FC<BarraPesquisaExpansivelProps> = (
           role="status"
           className="fixed md:absolute left-3 right-3 md:left-0 md:right-0 top-36 md:top-12 md:w-full z-40 rounded-2xl border border-ember-400/30 bg-night-900/98 p-3 text-xs text-night-300 shadow-2xl backdrop-blur-xl animar-entrada-painel space-y-2.5"
         >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-ember-400 shadow-[0_0_6px_#ffb830]" />
-              <span>
-                Filtro aplicado (<strong className="text-ember-300">{resumoUltimaBusca}</strong>)
-              </span>
-            </div>
-            {buscando && (
-              <span className="text-[11px] font-medium text-fire-400 animate-pulse">
-                Buscando na Steam...
-              </span>
-            )}
-          </div>
+          {filtro === 'usuarios' ? (
+            <ListaResultadosUsuarios
+              termo={termo.trim()}
+              usuarios={resultadosUsuarios}
+              buscando={buscando}
+              aoSelecionar={fecharPesquisa}
+            />
+          ) : (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-ember-400 shadow-[0_0_6px_#ffb830]" />
+                  <span>
+                    Filtro aplicado (<strong className="text-ember-300">{resumoUltimaBusca}</strong>)
+                  </span>
+                </div>
+                {buscando && (
+                  <span className="text-[11px] font-medium text-fire-400 animate-pulse">
+                    Buscando na Steam...
+                  </span>
+                )}
+              </div>
 
-          {!buscando && resultadosBusca && resultadosBusca.length > 0 && (
-            <ul
-              aria-label="Resultados da busca no catálogo"
-              className="max-h-80 overflow-y-auto divide-y divide-night-800/80 border-t border-night-800 pt-1.5"
-            >
-              {resultadosBusca.map((jogo) => (
-                <li key={jogo.id}>
-                  <Link
-                    to={rotaJogo(jogo.id)}
-                    onClick={fecharPesquisa}
-                    className="flex items-center justify-between gap-3 rounded-xl px-2 py-2 hover:bg-night-800/85 transition-colors"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      {jogo.capaUrl ? (
-                        <img
-                          src={jogo.capaUrl}
-                          alt=""
-                          className="h-10 w-16 shrink-0 rounded-md object-cover border border-white/10"
-                        />
-                      ) : (
-                        <div
-                          className="h-10 w-16 shrink-0 rounded-md border border-white/10 flex items-center justify-center text-[10px] font-bold text-white"
-                          style={{
-                            background: `linear-gradient(135deg, ${jogo.corPrimaria}, ${jogo.corSecundaria})`,
-                          }}
-                        >
-                          {jogo.ano}
+              {!buscando && resultadosBusca && resultadosBusca.length > 0 && (
+                <ul
+                  aria-label="Resultados da busca no catálogo"
+                  className="max-h-80 overflow-y-auto divide-y divide-night-800/80 border-t border-night-800 pt-1.5"
+                >
+                  {resultadosBusca.map((jogo) => (
+                    <li key={jogo.id}>
+                      <Link
+                        to={rotaJogo(jogo.id)}
+                        onClick={fecharPesquisa}
+                        className="flex items-center justify-between gap-3 rounded-xl px-2 py-2 hover:bg-night-800/85 transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {jogo.capaUrl ? (
+                            <img
+                              src={jogo.capaUrl}
+                              alt=""
+                              className="h-10 w-16 shrink-0 rounded-md object-cover border border-white/10"
+                            />
+                          ) : (
+                            <div
+                              className="h-10 w-16 shrink-0 rounded-md border border-white/10 flex items-center justify-center text-[10px] font-bold text-white"
+                              style={{
+                                background: `linear-gradient(135deg, ${jogo.corPrimaria}, ${jogo.corSecundaria})`,
+                              }}
+                            >
+                              {jogo.ano}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-white truncate">{jogo.titulo}</p>
+                            <p className="text-[11px] text-night-400 truncate">
+                              {jogo.desenvolvedora} · {jogo.ano}
+                            </p>
+                          </div>
                         </div>
-                      )}
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-white truncate">{jogo.titulo}</p>
-                        <p className="text-[11px] text-night-400 truncate">
-                          {jogo.desenvolvedora} · {jogo.ano}
-                        </p>
-                      </div>
-                    </div>
-                    {jogo.notaMedia > 0 ? (
-                      <span className="shrink-0 inline-flex items-center gap-1 rounded-md border border-ember-400/25 bg-night-950/90 px-2 py-0.5 text-[11px] font-bold text-ember-400">
-                        <IconeChamaNota tamanho={11} />
-                        <span>{jogo.notaMedia.toFixed(1)}</span>
-                      </span>
-                    ) : (
-                      <span className="shrink-0 rounded-md border border-night-700 bg-night-950/90 px-2 py-0.5 text-[10px] font-semibold text-night-400">
-                        Ainda não avaliado
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+                        {jogo.notaMedia > 0 ? (
+                          <span className="shrink-0 inline-flex items-center gap-1 rounded-md border border-ember-400/25 bg-night-950/90 px-2 py-0.5 text-[11px] font-bold text-ember-400">
+                            <IconeChamaNota tamanho={11} />
+                            <span>{jogo.notaMedia.toFixed(1)}</span>
+                          </span>
+                        ) : (
+                          <span className="shrink-0 rounded-md border border-night-700 bg-night-950/90 px-2 py-0.5 text-[10px] font-semibold text-night-400">
+                            Ainda não avaliado
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
 
-          {!buscando && resultadosBusca && resultadosBusca.length === 0 && (
-            <p className="border-t border-night-800 pt-2 text-[11px] text-night-400">
-              Nenhum jogo encontrado para este filtro.
-            </p>
+              {!buscando && resultadosBusca && resultadosBusca.length === 0 && (
+                <p className="border-t border-night-800 pt-2 text-[11px] text-night-400">
+                  Nenhum jogo encontrado para este filtro.
+                </p>
+              )}
+            </>
           )}
         </div>
       )}

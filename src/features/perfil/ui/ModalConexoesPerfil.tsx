@@ -142,7 +142,7 @@ export const ModalConexoesPerfil: React.FC<ModalConexoesPerfilProps> = ({
                 <Link
                   key={`${aba}-${usuario.id}-${handleExibido}`}
                   to={rotaPerfilUsuario(
-                    usuario.id || usuario.handle || usuario.nome
+                    usuario.codigo || usuario.handle || usuario.nome
                   )}
                   onClick={aoFechar}
                   className="flex items-center gap-3 rounded-xl border border-night-800 bg-night-900/65 hover:border-fire-500/45 hover:bg-night-800/85 p-3 transition-colors"

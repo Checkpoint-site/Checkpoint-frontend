@@ -78,6 +78,7 @@ export interface PostBackendDto {
   idUsuario: number;
   autorNome: string;
   autorHandle: string;
+  autorCodigo?: string;
   autorIniciais: string;
   autorFotoPerfil?: string | null;
   idJogo: number;
@@ -106,6 +107,7 @@ export interface ComentarioBackendDto {
   idUsuario: number;
   autorNome: string;
   autorHandle: string;
+  autorCodigo?: string;
   autorIniciais: string;
   autorFotoPerfil?: string | null;
   texto: string;

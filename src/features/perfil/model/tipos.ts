@@ -49,6 +49,8 @@ export type { DadosCustomizadosPerfil } from '@shared/lib';
 
 export interface UsuarioResumoConexao {
   id: number;
+  /** Código público opaco, usado na URL do perfil. */
+  codigo?: string;
   nome: string;
   handle?: string;
   fotoPerfil?: string | null;

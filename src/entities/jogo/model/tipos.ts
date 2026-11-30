@@ -33,6 +33,8 @@ export interface ReviewComunidade {
   id: string;
   idPostBackend?: number;
   autorId?: number;
+  /** Código público opaco do autor, usado na URL do perfil (nunca o id). */
+  autorCodigo?: string;
   autorNome: string;
   autorHandle: string;
   autorIniciais: string;
@@ -64,6 +66,8 @@ export interface ComentarioReview {
   idComentarioBackend?: number;
   reviewId: string;
   autorId?: number;
+  /** Código público opaco do autor, usado na URL do perfil (nunca o id). */
+  autorCodigo?: string;
   autorNome: string;
   autorHandle: string;
   autorIniciais: string;
