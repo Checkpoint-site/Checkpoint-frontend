@@ -44,7 +44,9 @@ export type TipoAcaoModeracao =
   | 'UsuarioSuspenso'
   | 'SuspensaoRemovida'
   | 'UsuarioBanido'
-  | 'ModeradorRebaixado';
+  | 'ModeradorRebaixado'
+  | 'DenunciaResolvida'
+  | 'DenunciaDescartada';
 
 export interface SituacaoUsuarioModeracaoDto {
   idUsuario: number;

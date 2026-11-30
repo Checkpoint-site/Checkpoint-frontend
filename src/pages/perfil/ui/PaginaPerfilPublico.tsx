@@ -21,6 +21,7 @@ import {
   type JogoResumoPerfil,
   type PerfilPublicoUsuario,
 } from '@features/perfil';
+import { BotaoDenunciar } from '@features/denuncias';
 import { obterPapelModeracaoAtual, PainelModeracaoUsuario } from '@features/moderacao';
 import { ROTAS, rotaAvaliarJogo } from '@shared/config';
 import {
@@ -208,15 +209,25 @@ export const PaginaPerfilPublico: React.FC = () => {
 
   return (
     <div className="w-full max-w-6xl mx-auto py-6 sm:py-8 px-4 sm:px-6 space-y-8">
-      <nav aria-label="Navegação de retorno">
-        <Link
-          to={ROTAS.INICIO}
-          className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-night-950/60 backdrop-blur-sm px-3.5 py-1.5 text-xs font-semibold text-night-300 hover:text-white hover:border-fire-500/50 transition-colors"
-        >
-          <span aria-hidden="true">←</span>
-          <span>Voltar para a Fogueira</span>
-        </Link>
-      </nav>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Navegação de retorno">
+          <Link
+            to={ROTAS.INICIO}
+            className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-night-950/60 backdrop-blur-sm px-3.5 py-1.5 text-xs font-semibold text-night-300 hover:text-white hover:border-fire-500/50 transition-colors"
+          >
+            <span aria-hidden="true">←</span>
+            <span>Voltar para a Fogueira</span>
+          </Link>
+        </nav>
+
+        <BotaoDenunciar
+          tipoAlvo="Usuario"
+          idAlvo={perfil.id}
+          descricaoAlvo={`Perfil de ${perfil.nome}`}
+          rotulo="Denunciar jogador"
+          variante="texto"
+        />
+      </div>
 
       {/* Cabeçalho Público do Jogador com botão Seguir / Seguindo */}
       <CabecalhoPerfil
