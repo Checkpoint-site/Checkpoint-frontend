@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { BotaoDenunciar, PainelDenunciasModeracao } from '@features/denuncias';
-import { PaginaConfiguracoes } from '@pages/index';
+import { PaginaConfiguracoes, PaginaPerfilPublico } from '@pages/index';
 import { ROTAS } from '@shared/config';
 import { removerToken, salvarToken } from '@shared/lib';
 import type { DenunciaBackendDto } from '@shared/api';
@@ -298,4 +298,65 @@ describe('Sistema de Denúncias (ModalDenuncia + PainelDenunciasModeracao)', () 
     });
     expect(chamadasDescartar[0]).toEqual({ observacao: 'Não houve violação.' });
   });
+});
+
+describe('PaginaPerfilPublico — botão de denunciar jogador', () => {
+  beforeEach(() => {
+    removerToken();
+    vi.restoreAllMocks();
+    salvarToken(TOKEN_REGULAR);
+  });
+
+  function renderizarPerfil(tipoPerfil: 'Regular' | 'Moderador' | 'Admin') {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/usuarios/USR020')) {
+        return new Response(
+          JSON.stringify({
+            id: 20,
+            nome: 'Jogador Alvo',
+            handle: '@jogadoralvo',
+            codigo: 'USR020',
+            tipoPerfil,
+            seguidores: [],
+            seguindo: [],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/perfil/USR020']}>
+        <Routes>
+          <Route path={ROTAS.PERFIL_USUARIO} element={<PaginaPerfilPublico />} />
+        </Routes>
+      </MemoryRouter>
+    );
+  }
+
+  it('mostra o botão para jogadores regulares', async () => {
+    renderizarPerfil('Regular');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /Jogador Alvo/i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Denunciar jogador/i })).toBeInTheDocument();
+  });
+
+  it.each(['Moderador', 'Admin'] as const)(
+    'esconde o botão no perfil de %s',
+    async (tipoPerfil) => {
+      renderizarPerfil(tipoPerfil);
+      expect(
+        await screen.findByRole('heading', { level: 1, name: /Jogador Alvo/i })
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /Denunciar jogador/i })
+      ).not.toBeInTheDocument();
+    }
+  );
 });

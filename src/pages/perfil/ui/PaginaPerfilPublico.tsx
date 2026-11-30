@@ -220,13 +220,16 @@ export const PaginaPerfilPublico: React.FC = () => {
           </Link>
         </nav>
 
-        <BotaoDenunciar
-          tipoAlvo="Usuario"
-          idAlvo={perfil.id}
-          descricaoAlvo={`Perfil de ${perfil.nome}`}
-          rotulo="Denunciar jogador"
-          variante="texto"
-        />
+        {/* O backend ainda não aceita denúncias contra moderadores e administradores */}
+        {perfil.tipoPerfil !== 'Moderador' && perfil.tipoPerfil !== 'Admin' && (
+          <BotaoDenunciar
+            tipoAlvo="Usuario"
+            idAlvo={perfil.id}
+            descricaoAlvo={`Perfil de ${perfil.nome}`}
+            rotulo="Denunciar jogador"
+            variante="texto"
+          />
+        )}
       </div>
 
       {/* Cabeçalho Público do Jogador com botão Seguir / Seguindo */}
