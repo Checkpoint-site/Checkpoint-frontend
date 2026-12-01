@@ -239,23 +239,6 @@ export const VitrinePrincipal: React.FC = () => {
     [todosJogosConhecidos, registros]
   );
 
-  const resumoEstante = useMemo(() => {
-    let jogadosCount = 0;
-    let queroJogarCount = 0;
-    let favoritosCount = 0;
-    for (const reg of Object.values(registros)) {
-      if (reg.jogado) jogadosCount += 1;
-      if (reg.queroJogar) queroJogarCount += 1;
-      if (reg.favorito) favoritosCount += 1;
-    }
-    return {
-      jogados: jogadosCount,
-      queroJogar: queroJogarCount,
-      favoritos: favoritosCount,
-      reviews: reviewsUsuario.length,
-    };
-  }, [registros, reviewsUsuario.length]);
-
   const jogosFiltradosPorGenero = useMemo(() => {
     if (generoSelecionado === 'todos') return [];
     return todosJogosConhecidos.filter((jogo) =>
@@ -309,26 +292,6 @@ export const VitrinePrincipal: React.FC = () => {
       <div className="space-y-8 pt-4">
         {jogosDaEstante.length > 0 && (
           <div id="secao-minha-estante" className="space-y-2">
-            <div className="mx-auto max-w-[1600px] px-6 sm:px-10 flex flex-wrap items-center gap-2 text-xs">
-              <span className="rounded-full border border-fire-500/30 bg-fire-500/10 px-3 py-1 font-semibold text-ember-300">
-                {resumoEstante.jogados} jogados
-              </span>
-              <span className="rounded-full border border-night-700 bg-night-800/80 px-3 py-1 font-semibold text-night-200">
-                {resumoEstante.queroJogar} na lista
-              </span>
-              {resumoEstante.favoritos > 0 && (
-                <span className="rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 font-semibold text-rose-300">
-                  {resumoEstante.favoritos} favoritos
-                </span>
-              )}
-              {resumoEstante.reviews > 0 && (
-                <span className="rounded-full border border-ember-400/30 bg-ember-500/10 px-3 py-1 font-semibold text-ember-300">
-                  {resumoEstante.reviews}{' '}
-                  {resumoEstante.reviews === 1 ? 'review publicada' : 'reviews publicadas'}
-                </span>
-              )}
-            </div>
-
             <FileiraCarrossel
               id="minha-estante"
               titulo="Sua Estante na Fogueira"
