@@ -33,7 +33,7 @@ export const FileiraJogadoresCompativeis: React.FC<FileiraJogadoresCompativeisPr
     recomendacoesApi
       .obterJogadoresCompativeis(limite)
       .then((lista) => {
-        if (ativo) setJogadores(Array.isArray(lista) ? lista : []);
+        if (ativo) setJogadores(lista);
       })
       .catch(() => {
         if (ativo) setJogadores([]);

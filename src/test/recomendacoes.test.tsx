@@ -132,3 +132,64 @@ describe('Recomendações', () => {
     expect(screen.getByAltText('Hades')).toBeInTheDocument();
   });
 });
+
+describe('Recomendações — respostas inesperadas da API', () => {
+  beforeEach(() => {
+    salvarToken('header.eyJzdWIiOiI5In0.assinatura');
+  });
+
+  afterEach(() => {
+    removerToken();
+    vi.restoreAllMocks();
+  });
+
+  it('não quebra a página quando a compatibilidade ou os jogadores vêm em formato inesperado', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => responderJson([]));
+
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    render(
+      <MemoryRouter>
+        <h1>Perfil do Jogador Alvo</h1>
+        <SeloCompatibilidade idUsuario={20} nomeUsuario="Jogador Alvo" />
+        <FileiraJogadoresCompativeis />
+      </MemoryRouter>
+    );
+
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await new Promise((resolver) => setTimeout(resolver, 20));
+
+    // Se o selo quebrasse, o React desmontaria a árvore inteira e o resto do perfil sumiria.
+    expect(screen.getByRole('heading', { name: 'Perfil do Jogador Alvo' })).toBeInTheDocument();
+    expect(screen.queryByText(/%$/)).not.toBeInTheDocument();
+  });
+
+  it('descarta itens malformados e mantém os válidos', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      responderJson([
+        { idUsuario: 'x' },
+        null,
+        {
+          idUsuario: 3,
+          codigo: 'ABC',
+          nomeUsuario: 'Bia',
+          compatibilidade: 140,
+          rotulo: 'Gostos muito parecidos',
+          totalJogosEmComum: 4,
+        },
+      ])
+    );
+
+    render(
+      <MemoryRouter>
+        <FileiraJogadoresCompativeis />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Bia')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+  });
+});
