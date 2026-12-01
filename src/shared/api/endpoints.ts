@@ -83,6 +83,12 @@ export const ENDPOINTS_API = {
       `/usuarios/${encodeURIComponent(codigoPublico)}`,
     SEGUIR: (idUsuario: number) => `/usuarios/${idUsuario}/seguir`,
   },
+  RECOMENDACOES: {
+    PARA_VOCE: '/recomendacoes/para-voce',
+    JOGADORES_COMPATIVEIS: '/recomendacoes/jogadores-compativeis',
+    COMPATIBILIDADE: (idUsuario: number) => `/recomendacoes/compatibilidade/${idUsuario}`,
+    JOGOS_SIMILARES: (steamAppId: number) => `/recomendacoes/jogos/${steamAppId}/similares`,
+  },
   PESQUISA: {
     GLOBAL: '/pesquisa',
   },

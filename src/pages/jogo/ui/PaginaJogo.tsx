@@ -5,6 +5,7 @@ import {
   EVENTO_CATALOGO_ATUALIZADO,
   REVIEWS_INICIAIS_MOCK,
   adaptarDetalhesJogoBackend,
+  adaptarJogoResumoBackend,
   adaptarPostBackend,
   buscarJogoNoCatalogo,
   obterDistribuicaoConhecidaJogo,
@@ -16,7 +17,7 @@ import {
   type ReviewComunidade,
   type StatusBiblioteca,
 } from '@entities/index';
-import { catalogoApi, postsApi } from '@shared/api';
+import { catalogoApi, postsApi, recomendacoesApi } from '@shared/api';
 import { ROTAS, rotaAvaliarJogo } from '@shared/config';
 import { cn } from '@shared/lib';
 import { Botao, IconeChamaNota } from '@shared/ui';
@@ -49,6 +50,7 @@ export const PaginaJogo: React.FC = () => {
     null
   );
   const [relacionadosRemotos, setRelacionadosRemotos] = useState<JogoResumo[] | null>(null);
+  const [quemJogouTambem, setQuemJogouTambem] = useState<JogoResumo[]>([]);
   const [reviewsRemotas, setReviewsRemotas] = useState<ReviewComunidade[] | null>(null);
   const [ordenacao, setOrdenacao] = useState<OrdenacaoReviews>('recentes');
   const [avisoFavorito, setAvisoFavorito] = useState<string | null>(null);
@@ -71,6 +73,7 @@ export const PaginaJogo: React.FC = () => {
     setJogo(inicial);
     setDistribuicaoRemota(null);
     setRelacionadosRemotos(null);
+    setQuemJogouTambem([]);
     setReviewsRemotas(null);
     setCarregandoJogo(!inicial && /^\d+$/.test(id.trim()));
 
@@ -100,6 +103,18 @@ export const PaginaJogo: React.FC = () => {
       })
       .catch(() => {
         // Usa catálogo local em memória se a API não responder
+      })
+      .finally(() => {
+        // "Quem jogou também jogou" (filtragem colaborativa); opcional, some se não houver dados.
+        recomendacoesApi
+          .obterJogosSimilares(steamAppId, 12)
+          .then((resposta) => {
+            if (!ativo) return;
+            setQuemJogouTambem((resposta?.itens ?? []).map(adaptarJogoResumoBackend));
+          })
+          .catch(() => {
+            // Recomendação é complementar: falha silenciosa
+          });
       })
       .finally(() => {
         if (ativo) setCarregandoJogo(false);
@@ -197,9 +212,14 @@ export const PaginaJogo: React.FC = () => {
 
   const relacionados = useMemo(() => {
     if (!jogo) return [];
-    if (relacionadosRemotos && relacionadosRemotos.length > 0) return relacionadosRemotos;
-    return obterJogosRelacionados(jogo, 6);
-  }, [jogo, relacionadosRemotos]);
+    const base =
+      relacionadosRemotos && relacionadosRemotos.length > 0
+        ? relacionadosRemotos
+        : obterJogosRelacionados(jogo, 6);
+    // Evita repetir na fileira de conteúdo o que já aparece em "Quem jogou também jogou"
+    const idsComunidade = new Set(quemJogouTambem.map((j) => j.id));
+    return base.filter((j) => !idsComunidade.has(j.id));
+  }, [jogo, relacionadosRemotos, quemJogouTambem]);
 
   const reviewsDoJogo = useMemo(() => {
     if (!jogo) return [];
@@ -661,8 +681,35 @@ export const PaginaJogo: React.FC = () => {
         </aside>
       </div>
 
-      {relacionados.length > 0 && (
+      {quemJogouTambem.length > 0 && (
         <div className="pt-14">
+          <FileiraCarrossel
+            id="quem-jogou-tambem"
+            titulo="Quem Jogou Também Jogou"
+            subtitulo={`Jogos que a galera de ${jogo.titulo} também registrou e curtiu`}
+          >
+            {quemJogouTambem.map((item) => {
+              const reg = registros[item.id];
+              return (
+                <CardJogo
+                  key={item.id}
+                  jogo={item}
+                  jogado={Boolean(reg?.jogado)}
+                  queroJogar={Boolean(reg?.queroJogar)}
+                  favorito={Boolean(reg?.favorito)}
+                  notaUsuario={reg?.nota}
+                  aoAlternarJogado={alternarJogado}
+                  aoAlternarQueroJogar={alternarQueroJogar}
+                  aoAbrirAvaliacao={abrirAvaliacaoRelacionado}
+                />
+              );
+            })}
+          </FileiraCarrossel>
+        </div>
+      )}
+
+      {relacionados.length > 0 && (
+        <div className={quemJogouTambem.length > 0 ? 'pt-10' : 'pt-14'}>
           <FileiraCarrossel
             id="jogos-relacionados"
             titulo="Jogos Relacionados"

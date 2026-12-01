@@ -22,6 +22,7 @@ import {
   type PerfilPublicoUsuario,
 } from '@features/perfil';
 import { BotaoDenunciar } from '@features/denuncias';
+import { SeloCompatibilidade } from '@features/recomendacoes';
 import { obterPapelModeracaoAtual, PainelModeracaoUsuario } from '@features/moderacao';
 import { ROTAS, rotaAvaliarJogo } from '@shared/config';
 import {
@@ -245,6 +246,8 @@ export const PaginaPerfilPublico: React.FC = () => {
           else setAbaAtiva('avaliacoes');
         }}
       />
+
+      <SeloCompatibilidade idUsuario={perfil.id} nomeUsuario={perfil.nome} />
 
       {obterPapelModeracaoAtual().podeModerar && (
         <PainelModeracaoUsuario

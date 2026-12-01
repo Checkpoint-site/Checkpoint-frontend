@@ -299,7 +299,9 @@ export const adaptarJogoResumoBackend = (dto: JogoResumoBackendDto): JogoResumo 
     badge,
   };
 
-  return registrarJogoNoCache(jogo);
+  const registrado = registrarJogoNoCache(jogo);
+  const motivo = dto.motivoRecomendacao?.trim();
+  return motivo ? { ...registrado, motivoRecomendacao: motivo } : registrado;
 };
 
 export const adaptarDistribuicaoBackend = (

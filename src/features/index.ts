@@ -84,3 +84,5 @@ export {
   type AcaoResolucaoDenuncia,
   type DenunciaBackendDto,
 } from './denuncias';
+
+export { FileiraJogadoresCompativeis, SeloCompatibilidade } from './recomendacoes';

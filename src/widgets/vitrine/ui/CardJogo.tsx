@@ -64,6 +64,16 @@ export const CardJogo: React.FC<CardJogoProps> = ({
           <CapaJogoEstilizada jogo={jogo} />
         </Link>
 
+        {/* Motivo da recomendação sempre visível; some no hover para dar lugar ao painel rápido */}
+        {jogo.motivoRecomendacao && (
+          <p
+            title={jogo.motivoRecomendacao}
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-linear-to-t from-night-950/95 via-night-950/75 to-transparent px-2.5 pb-2 pt-6 text-[10px] font-semibold leading-tight text-ember-300 line-clamp-2 transition-opacity duration-200 group-hover:opacity-0 group-focus-within:opacity-0"
+          >
+            ✦ {jogo.motivoRecomendacao}
+          </p>
+        )}
+
         {/* Barra superior unificada (impede sobreposição entre ícones de status e selo de nota) */}
         <div className="pointer-events-none absolute inset-x-2 top-2 z-20 flex items-start justify-between gap-1.5">
           {/* Coluna vertical compacta de ícones de status à esquerda */}
@@ -160,7 +170,7 @@ export const CardJogo: React.FC<CardJogoProps> = ({
             {jogo.titulo}
           </Link>
           <p className="text-[11px] text-night-300 truncate mb-2.5">
-            {jogo.generos.slice(0, 2).join(' · ')}
+            {jogo.motivoRecomendacao ?? jogo.generos.slice(0, 2).join(' · ')}
           </p>
 
           <div className="flex items-center gap-1.5">
